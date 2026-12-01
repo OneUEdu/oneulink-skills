@@ -4,6 +4,8 @@ Read this only when setting up or troubleshooting the connection. Installing a s
 
 Use the environment requested by the user. Production uses the connection name `oneulink-crm` and Streamable HTTP endpoint `https://mcp.oneulink.com/mcp/channel`; OAuth is issued by `https://app.oneulink.com`. The endpoint is bound to the OneULink company. It does not offer company switching, and switching companies in the CRM webpage does not change the authorized MCP identity.
 
+On the CRM authorization page, select read access for case work. Write access is an additional choice for employees with the corresponding role permission. Existing connections continue to support their previous CRM tools. Reauthorize to add case access, then check tool discovery in the client.
+
 ## Installed plugin
 
 When this Skill is bundled with the OneULink CRM plugin, use the plugin connection's native sign-in and consent flow. Inspect its connection state and discover the tools actually exposed by the host; names may carry a host prefix. Do not create a duplicate standalone MCP connection just because a CLI does not list the plugin-managed connection. For 401 responses use native reconnect; for forbidden operations explain the missing account permission.
