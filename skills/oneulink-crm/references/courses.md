@@ -65,7 +65,7 @@ Use the [payment plan guidance](course-arrangements.md#optional-payment-plans) w
 | courseInformation | Annual public course description（课程简介）, **English source text; write in English**: course overview, teaching content or learning outcomes, supporting existing rich-text HTML. Not fallback storage for unmapped locations, fees or feedback. Preserve unrelated existing content and images; see [destination selection](editing.md#choose-a-destination-before-writing). |
 | courseUrl | Annual course source URL（课程来源网址）. The backend requires a valid http/https URL. |
 | academicEntryRequirements | Annual academic entry requirements（学术入学要求）, **English source text; write in English**, plain text with line breaks, maximum 100,000 characters. Course-specific academic eligibility and selection conditions; follow the classification below. Omission preserves; null or whitespace clears. Does not change English requirements, fees or other years. |
-| english | Annual English requirements note（英语要求说明）, **English source text; write in English**, plain text. Does not update scores automatically. |
+| english | Annual English requirements note（英语要求说明）, **English source text; write in English**, plain text. Preserve applicability, exemptions and alternatives here. Verified IELTS/PTE thresholds also require the corresponding structured scores; this note does not populate them. |
 | researchDegree | Annual structured research-degree details（研究学位资料）for doctoral and research master's courses, **English source text; write in English**. Whole-field replacement; see [research degree details](#research-degree-details). |
 | intakes | Deprecated intake note（旧入学说明）retained for historical readback only. No daily web editor or MCP write field; never reuse it for academic conditions. Actual dates use the existing structured date tools. Do not rewrite or migrate old content automatically. |
 | ielts / pte | Annual entry-score requirements; see below. |
@@ -119,9 +119,26 @@ Read back with `course_get` and report the course, year and saved research-degre
 
 ## IELTS / PTE
 
+When authorized to update a course's English requirements, read `annual.english`, `annual.ielts` and `annual.pte` together for the exact course and year. Map every verified numeric threshold to its structured field, and preserve its applicant scope, conditions, exemptions and alternatives in the English note. Submit the necessary note and score changes in the same `course_update.patch.annual`; prose is not a substitute for supported structured values. Already-correct scores need no redundant write, but still require readback verification.
+
 listen=listening（听力）, speak=speaking（口语）, read=reading（阅读）, write=writing（写作）, overall=overall score（总分）. IELTS accepts 0–9 in 0.5 increments; PTE accepts integers from 0–90. The overall score is independent, not a sum or average of components. Do not convert between exams.
 
+For example, verified course evidence stating “IELTS 7.0 overall, no component below 6.5” requires all five IELTS fields:
+
+```json
+{
+  "annual": {
+    "english": "IELTS 7.0 overall, with no component below 6.5.",
+    "ielts": {"overall": 7, "listen": 6.5, "speak": 6.5, "read": 6.5, "write": 6.5}
+  }
+}
+```
+
+This is a patch illustration, not evidence about any real course. Retain the actual source's conditions in `english`. “Each component” establishes all four minima; a stated overall alone establishes no component score. Apply the same mapping to explicitly supplied PTE thresholds, never by converting IELTS. An English-medium qualification exemption or a warning that other awards have different requirements does not by itself invalidate the verified thresholds for this course's test-score pathway. Conversely, unresolved course/year applicability or conflicting thresholds for different applicant groups/intakes cannot be reduced to one guessed score set: retain the qualified explanation and record any required structured update as unfinished. A note-only change about exemptions or alternatives with no established numeric change may leave scores untouched; absence of an exam in the source does not establish that its recorded scores should be cleared.
+
 Objects merge individual components. To change only the overall requirement, send `ielts: {overall: 6.5}` and retain omitted components. A component set to null clears that component; ielts/pte set to null clears the whole group. An empty object does not clear a group. The API normalizes an all-empty PTE group to null.
+
+After saving, call `course_get` for the same school, course and year and compare the note and every supported score with the verified source, including already-correct values. If a required value is missing, stale or unsaved, the score update remains unfinished. When handling feedback, do not resolve/close it merely because the note saved; record the gap and retain pending/in_progress until the necessary correction is verified.
 
 ## Cross-year start dates
 
@@ -168,3 +185,17 @@ One combination stays one package. `totalTuitionFee` is the offshore package tot
 Each course in a package may carry its own `length` and `tuitionFee` as the institution quotes them for that package, often after credit transfer (for example 31 weeks in the package while CRICOS registers 72). Enter the quoted values; do not replace them with CRICOS or standalone durations. A course's `tuitionFee` is the offshore amount; there is no onshore per-course field. These values do not change the course's own annual fees. Package totals (`totalLength`, `totalTuitionFee`, `onshoreTotalTuitionFee`) are the institution's quoted figures; do not compute them by summing courses.
 
 When an update includes `courses`, send the complete ordered list and repeat every course's `length` and `tuitionFee`; values left out are cleared. Packages have no year, so a saved price applies to all intakes. If a quote covers only some intakes, state that in the reason and report it.
+
+## Major directions（专业方向）
+
+Use `course_majors_get` and `course_majors_update` for directions within an existing CRICOS course, such as Accounting or Finance. They are shared across years and have their own revision; do not use annual `course_update`, descriptions, or consultation notes. Resolve schoolCode/courseCode from query results, then read the direction list. The tools are available only when exposed by the connected server and current permissions.
+
+The internal list includes `auto` (existing usable imported facts), `approved` (manually verified usable facts), `review` (needs checking), and `archived` (inactive). Public consumers see usable options only. An empty public result means no published information, not proof that the course has no majors. The published/recorded list does not establish that the provider's complete catalogue has been verified. A direction list does not establish availability at a particular campus or intake.
+
+Submit incremental `changes`: omit id to add a direction (name required, default status approved); use the existing id to change name, sourceUrl, or status. Retain IDs on rename. Use archived to stop offering a direction and approved to reactivate a verified one. Omitted rows/fields remain unchanged; never archive directions merely absent from an incremental file. Major creation is the limited exception to the general existing-record-only capability. The course itself must already exist and belong to the specified school.
+
+Write official direction names in English; faithfully translate only when the authorized source establishes the intended direction. `sourceUrl` is a public http/https evidence URL (null clears it), not a credentialed or private link. Provide a factual `reason` (required, maximum 1000 characters). Updates use `expectedRevision` from the same course_majors_get result plus the normal stable idempotencyKey and optional feedbackIds. All changes are one transaction; conflicts require rereading and reviewing rather than overwriting.
+
+`selectionRequired` is a separate course-wide fact: true=compulsory, false=optional, null=unknown, omission=unchanged. Record it only when the provider's evidence establishes the rule; having any named directions or hasMajorOptions=true does not establish compulsory selection. `selectionSourceUrl` records the source for that rule. Sources can establish optional selection even with many available directions. Do not infer double-major rules, direction-specific campus/intake dates, or enrolment eligibility from this list.
+
+Manual edits and archival are protected from later collected imports, with conflicting source proposals retained for review. A successful save proves CRM persistence; distinguish pending/failed website synchronization and separately verify the intended public result before declaring end-to-end completion. Never mark a feedback report resolved when the requested major change is still unavailable or unverified.
