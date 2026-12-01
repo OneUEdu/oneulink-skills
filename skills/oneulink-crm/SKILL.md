@@ -1,13 +1,17 @@
 ---
 name: oneulink-crm
-description: Find schools and courses, review major options, fees, intake dates and academic entry requirements, update records, and follow up on website feedback in OneULink.
+description: Work on OneULink CRM cases, notes, documents, workflow changes, invoices and email with approval; find schools and courses, review major options, fees, intakes and entry requirements, edit permitted records and handle website feedback.
 ---
 
 Use the tools actually exposed by the `oneulink-crm` MCP connection; the host may prefix their names. The host manages connection setup and sign-in. Use the user's intended environment; the production endpoint is https://mcp.oneulink.com/mcp/channel. If disconnected or setting up a new client, read [connection setup](references/setup.md) and use the host's MCP configuration and login flow rather than reading token files or asking the user to paste tokens.
 
-At the start of a OneULink CRM task or after reconnecting, call `crm_context` to establish the current account, company, environment, and effective permissions. Use the tools exposed for that account. Share account and environment details when the user asks, after a new connection, or when resolving an identity mismatch. For routine business requests, lead with the requested result. This endpoint is bound to OneULink; it has no company-switching operation, and switching companies in the website does not change the MCP identity. Public school and course fields are shared with the website. Consultation notes stay inside OneULink and follow the existing resource permissions; OneUEdu MCP does not return them. Read the relevant school/course reference before editing notes, and the feedback reference when handling a report.
+For routine case work, start with the relevant case tool. For other OneULink CRM tasks, after reconnecting, or when resolving an identity mismatch, call `crm_context` to establish the current account, company, environment, and effective permissions. Use the tools exposed for that account. Share account and environment details when the user asks, after a new connection, or when resolving an identity mismatch. For routine business requests, lead with the requested result. This endpoint is bound to OneULink; it has no company-switching operation, and switching companies in the website does not change the MCP identity. Public school and course fields are shared with the website. Consultation notes stay inside OneULink and follow the existing resource permissions; OneUEdu MCP does not return them. Read the relevant school/course reference before editing notes, and the feedback reference when handling a report.
+
+For OneULink case progress, comments, files or actions, resolve the CRM case with `case_find`. Never use a task tracker to resolve a CRM case number, including when the requested CRM action is unavailable. Task-tracker tools apply only when the employee asks about a task card.
 
 Resolve exact identifiers from query results, never from guessed names. Clarify an ambiguous target, year, or business meaning before the dependent edit. Act within existing explicit authorization without requesting the same approval again. A request to query or analyze does not authorize changing records or feedback status.
+
+Check the relevant reference and live tool capabilities before promising an operation. If a requested capability is unavailable, explain that boundary directly instead of announcing that you will perform it.
 
 Follow the [fee verification rule](references/courses.md#fee-verification-when-updating-amounts) when changing course prices, including its domestic study-mode exception. Read back the amounts and persisted verification status for each course and year, including batch updates.
 
@@ -23,6 +27,8 @@ For ordinary queries, start with the tool's field descriptions. Load the relevan
 
 | Task | Reference |
 | --- | --- |
+| Channel case progress, customer basics, forms, messages, visa results, partner visa evidence or files | [Read cases](references/cases.md) |
+| Internal case notes or replies, pending/read/mute status, attachments, email, steps, file changes or invoices | [Case operations](references/case-operations.md) |
 | School closure/reopening, names, descriptions, application fees, English requirements, tags, consultation notes | [Schools](references/schools.md) |
 | Course names, major directions and selection requirements, replacements, annual fees, teaching arrangements and practical sites, academic entry requirements, research degree details, English scores, start dates, packaged courses, consultation notes | [Courses and dates](references/courses.md) |
 | Payment schedules, upfront payments, or placement hours | [Course arrangements](references/course-arrangements.md) |
