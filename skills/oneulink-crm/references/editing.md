@@ -6,6 +6,8 @@ Read this before resource edits. Field meanings are in [schools](schools.md), [c
 
 School/course keyword search is a substring match on names and CRICOS codes, not semantic or full-text search. Paginate using total. Shorten the keyword if needed; do not pass a name as a get identifier. Course lists retain the API's course_cricos_code/en_name/cn_name fields; only course details contain shared/annual. Report and skip malformed records such as entries with empty codes rather than inventing identifiers.
 
+For course major directions, use the dedicated major tools described in [courses](courses.md#major-directions专业方向), including the limited ability to add a direction to an existing course.
+
 Before editing, call the corresponding get tool for the complete current values and revision. In a tool result, data is the business result and executionContext is the actual execution identity. Use the current tool schema for enums, lengths, and required fields. Do not copy a complete DTO, raw collected fields, read-only display fields, or identity fields into patch.
 
 ## Verify and make the smallest intended change
@@ -14,6 +16,8 @@ Follow an explicit target and value supplied by the user. When deriving changes 
 
 Submit only requested, established changes. Omitted fields stay unchanged; 0 and false are meaningful values. Interpret null per field. Tags, course associations, citizenship, admission periods, and manual dates are complete replacement lists. IELTS/PTE objects instead merge individual components. A blank spreadsheet cell is not a clearing instruction.
 
+Each course payment plan and `teachingArrangements` object is replaced in full. Carry forward valid rows and raw overrides as described in [course arrangements](course-arrangements.md).
+
 Use HTML only for fields already supporting rich text, such as school English requirements and course information. Preserve untouched image references; do not add local paths, data URLs, or new images that have not been uploaded. The API sanitizes HTML and checks image origins. Keep plain-text fields as plain text.
 
 ## Write in the field's declared language
@@ -21,6 +25,8 @@ Use HTML only for fields already supporting rich text, such as school English re
 Conversation language and storage language are separate. For an authorized edit, convert supplied prose into the language declared in the relevant field reference before saving. English source fields must contain English prose, not Chinese or a bilingual concatenation. Preserve qualifications, dates, quantities, named entities and uncertainty; retain established official names. Do not invent a fact or change a requirement while translating. Ask only when ambiguity would change the meaning of the saved data.
 
 Course annual `courseInformation`, `academicEntryRequirements` and `english`, English name/description fields, and course-discount `description` use English. Explicit Chinese name/description fields, school tags, scholarship `name`/`description` and application-rule `topic`/`content` use Chinese. Other fields do not inherit a language requirement merely because their name contains “English”: school `englishEntryRequirements` describes the subject of a requirement and has no declared source-language mapping in the current v2 translation model. Preserve existing language for fields without a declared language, including internal `consultationNote`, `reason` and feedback `handlingNote`, unless the task requests otherwise.
+
+Payment labels, timing, custom fee names and conditions use English. Teaching timetables and custom workshop names also use English. Keep official workshop addresses as supplied. Resolved names and addresses for campus references are read-only.
 
 Read the current text before merging changes. Translate the content needed for the authorized field edit; do not turn a small addition into a rewrite of unrelated historical paragraphs or other fields. If mixed legacy content prevents producing a consistent English source without expanding the requested edit, report the needed normalization instead of silently rewriting it.
 
