@@ -94,6 +94,27 @@ Use this field for an institution's established course-specific academic entry a
 
 Preserve separate admission pathways, AND/OR relationships, conditions, exceptions and applicable groups/intakes. A bare “65” does not establish 65%, a GPA conversion, a country-wide equivalence or a guaranteed offer. Clarify missing information only when it materially changes the authorized edit. Keep source links, known source dates and the basis for verification in the edit reason or linked feedback; the save timestamp is not a verification date.
 
+### Entry scores by country
+
+When the institution publishes entry scores by country or qualification, write them as one score table inside `academicEntryRequirements`:
+
+```
+Published entry scores by qualification
+China — Gaokao — 60%
+India — CBSE and CISCE — 65
+India — State Board Examinations — 75
+Global — International Baccalaureate — 25
+UK / Global — GCE Advanced Levels — 7
+```
+
+- Leave a blank line before the table and put a heading on its own line directly above it.
+- One line per score: `Country — Qualification — Score`, separated by em dashes (—). A country with several accepted qualifications gets one line each.
+- Use common English country names (China, Hong Kong, Taiwan, UK, USA, South Korea). Write `Global` for a qualification accepted regardless of country, and `UK / Global` when a row is both that country's qualification and accepted from anywhere. Australian Year 12 results go under `Australia`.
+- Copy the score and its scale exactly as published. Do not convert scales, add a percent sign the institution did not write, or fill in a country it does not list.
+- Keep the admission pathways and other conditions as prose outside the table.
+
+The public course page reads this layout. It shows the visitor only the rows for their selected passport country, lists the `Global` and `Australia` rows for everyone, and keeps the remaining rows behind an expander. A country without a row is shown as not published. Scores written as a paragraph, a Markdown table or with another separator are displayed as plain text and are not split by country, so reformat such text into this layout when editing a course whose institution publishes scores by country. After saving, read the course back and open the public page to confirm the selected country shows the expected rows.
+
 IELTS/PTE, language exemptions and language-course pathways belong in the existing English fields. Dates, fees, discounts and course overviews use their own fields. Visa eligibility, health checks and placement compliance are not academic criteria; report a missing destination in OneULink CRM handling when no accurate field/tool exists. Internal advice belongs in consultationNote only when it independently fits that purpose. Unverified reports remain feedback/handling records rather than becoming established requirements.
 
 This classification governs CRM resource editing, not feedback submission. Users may report any subject; lack of a writable destination never invalidates their feedback. OneUEdu feedback guidance only helps the Agent write a stand-alone report a consultant can understand without the chat. See [CRM feedback handling](feedback.md#choose-the-destination-after-verification).
