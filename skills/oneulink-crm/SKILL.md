@@ -13,6 +13,8 @@ Resolve exact identifiers from query results, never from guessed names. Clarify 
 
 Check the relevant reference and live tool capabilities before promising an operation. If a requested capability is unavailable, explain that boundary directly instead of announcing that you will perform it.
 
+For feedback completion, read [the feedback workflow](references/feedback.md#structured-proposals-and-completion-routing). Use the returned `resolution` and original evidence to choose the existing handling, structured-review or news-publication route. A generic status update does not complete an unreviewed proposal. Continue independent, verified work within the employee's existing authorization when another item is blocked; report the concrete remaining work per ticket.
+
 Follow the [fee verification rule](references/courses.md#fee-verification-when-updating-amounts) when changing course prices, including its domestic study-mode exception. Read back the amounts and persisted verification status for each course and year, including batch updates.
 
 Match each fact to a field's meaning before writing. Descriptions and internal consultation notes are not fallback storage for missing fields, tools or permissions. Keep unsupported work unfinished and explain the gap; use [destination selection](references/editing.md#choose-a-destination-before-writing) when a fact does not fit.
