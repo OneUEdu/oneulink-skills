@@ -2,7 +2,7 @@
 
 ## Names and annual records
 
-Use courses_list to locate a school's courses. Its year parameter validates the operating year; it does not filter the list by that year's fees or enrollment closure. course_get supplies the selected year's current values. The year must match both the user's evidence and crm_context.years; do not default to the current year. The year is the commencement year the annual record applies to: when a price list is split by start date, each start date's fees belong to that date's year. When a price list covers only part of a year (for example intakes up to 30 June 2027), no field stores the cutoff. Save the fees for that year, state the cutoff in the edit reason and report it as an open item; do not put it in courseInformation or consultationNote.
+Use courses_list to locate a school's courses. Its year parameter validates the operating year; it does not filter the list by that year's fees or enrollment closure. course_get supplies the selected year's current values. The year must match both the user's evidence and crm_context.years; do not default to the current year. The year is the commencement year the annual record applies to: when a price list is split by start date, each start date's fees belong to that date's year. When a legacy price list covers only part of a year, the annual scalar has no cutoff field. Record the limitation in the edit reason and report what remains unrepresented. For a structured fee use the applicable date fields on the fee record.
 
 | shared field | Meaning |
 | --- | --- |
@@ -14,7 +14,7 @@ shared and annual have independent revisions. Send only the revisions for modifi
 
 ## Annual fees and student categories
 
-All amounts below are non-negative integers in AUD; durations are non-negative whole weeks. null clears a recorded value; 0 is valid. The website may fall back to another fee category. An empty value or 0 does not guarantee an empty or free public quote; do not treat a fallback display as the selected year's recorded data.
+These annual fee fields and duration scalars apply to `offeringMode=legacy`. All amounts below are non-negative integers in AUD; durations are non-negative whole weeks. null clears a recorded value; 0 is valid. The website may fall back to another fee category. An empty value or 0 does not guarantee an empty or free public quote; do not treat a fallback display as the selected year's recorded data.
 
 | Webpage group | Total tuition / duration | Other fees |
 | --- | --- | --- |
@@ -44,15 +44,23 @@ Material fees in every group are the whole-course total, not a yearly amount. Wh
 
 ## Fee verification when updating amounts
 
-For ordinary annual fee amount updates, include `annual.isAccurateFee: true` in the same `course_update` patch as the changed amounts for that course and year. This covers tuition, registration, materials and internship fees, including zero. If the user requests an estimated or unset status, use false or null as requested. When recording domestic tuition by study mode, including a corresponding correction to the campus amount, preserve the existing course-year flag unless the full annual record is being verified.
+For ordinary `legacy` annual fee amount updates, include `annual.isAccurateFee: true` in the same `course_update` patch as the changed amounts for that course and year. This covers tuition, registration, materials and internship fees, including zero. If the user requests an estimated or unset status, use false or null as requested. When recording domestic tuition by study mode, including a corresponding correction to the campus amount, preserve the existing course-year flag unless the full annual record is being verified.
 
 Read back the saved amounts and `annual.isAccurateFee` with `course_get`. The completion summary must state the course, year, changed amounts and persisted precise/verified status, including any explicitly requested exception or failed verification-flag save. Do not report “verified” from the submitted patch alone. Apply the same rule to each fee-changing batch row and its result summary.
 
 `isAccurateFee` is one course-year flag, not a separate flag for each fee category. A change only to duration, display mode or descriptive text does not invoke this default. Standalone discounts and packaged-course tools have their own contracts and do not expose this flag; do not invent a patch field or change an unrelated annual course record. Explain any verification status that the available tool cannot persist. The default does not permit guessing missing amounts, categories or years, or claiming that an official source was checked when it was not.
 
+## Structured pricing workflow
+
+1. Read `course_get` for the exact school, course and commencement year. For `annual.offeringMode=structured`, use the dedicated tools below and match the institution's audience, study option, campus, intake, program, year level and duration when those dimensions apply. Reception uses year level `0`.
+2. Read `study_options_get` and use `study_option_year_upsert` for a specific year's study duration or scope. Use `study_option_save` for the shared identity of a study option.
+3. For an individual charge, read `fee_records_list` and write the returned fee record with `fee_record_save`. Retain stable source and line keys, the current collection revision, billing unit and effective dates. Enter integer amounts in the ISO 4217 minor unit for the given currency, such as AUD 1.00 = 100 and VND 1 = 1. Keep the institution's amount text in `amountDisplay`. Use `display_only` for unverified amounts, bespoke ranges or special terms. It preserves the evidence without contributing to budget or 1043 payment calculations. Use `standard` only for a complete, verified scope and amount.
+4. For student scholarships or discounts, use `scholarship_benefits_list` and `scholarship_benefit_save`. Preserve the target fee and the actual conditions. The percentage unit is `bps` (15% = 1500) and the fixed money unit is `minor`. For a confirmed manual payment schedule, use `manual_payment_plans_list` and `manual_payment_plan_save`; retain the documented plan and its applicable scope.
+5. Mark evidence `public` only when suitable for public display. The default is `internal_only`. Keep staff-only content in the internal fields. Course fees and scholarships are for student charges and concessions; agent commission does not belong in either record. After saving, read back the changed record and use `course_pricing_preview` for the same scope. If the scope cannot be matched to an exact record, leave the proposal pending and state which school evidence is missing.
+
 ## Payment plans and upfront payments
 
-Use the [payment plan guidance](course-arrangements.md#optional-payment-plans) when the current tool exposes annual payment plans. It covers amount units, whole-plan replacement, public wording, course-year grouping and upfront payments. Total tuition remains independent of the payment plan. For placement flags and hours, see [shared placement fields](course-arrangements.md#existing-shared-placement-fields).
+For a structured course year, follow the [structured pricing workflow](#structured-pricing-workflow). For a legacy course year, use the [payment plan guidance](course-arrangements.md#optional-payment-plans) when the current tool exposes annual payment plans. It covers amount units, whole-plan replacement, public wording, course-year grouping and upfront payments. Total tuition remains independent of the payment plan. For placement flags and hours, see [shared placement fields](course-arrangements.md#existing-shared-placement-fields).
 
 ## Annual flags and supporting information
 
@@ -163,7 +171,7 @@ After saving, call `course_get` for the same school, course and year and compare
 
 ## Cross-year start dates
 
-course_dates_get and course_dates_update are separate from annual course_get/course_update records. manualDates includes manually recorded dates and the teachingStart of associated school intakes. selectedImportantTimeIds contains current associations; availableImportantTimes contains selectable intakes. officialDates/officialIntakes are read-only. manualDates are course commencement dates, not orientation, census or application deadlines. The fees for each date come from the course_update annual record of that date's year.
+course_dates_get and course_dates_update are separate from annual course_get/course_update records. manualDates includes manually recorded dates and the teachingStart of associated school intakes. selectedImportantTimeIds contains current associations; availableImportantTimes contains selectable intakes. officialDates/officialIntakes are read-only. manualDates are course commencement dates, not orientation, census or application deadlines. Use the commencement date to choose the course year. Read legacy fees with `course_get`, and structured fee records or quotes with `fee_records_list` or `course_pricing_preview`.
 
 An update replaces both complete arrays, which must be submitted together. Preserve dates and associations not requested for removal. Include an intake's teachingStart when selecting it; remove that day's associations when removing the date. Multiple intakes can share a date: distinguish them by existing IDs, never guessed IDs. Two empty arrays clear only manual records and associations; they do not close enrollment.
 
@@ -177,7 +185,7 @@ Example: “Close enrollment next year” changes isClose for the established ye
 
 VOE commonly means Verification of Enrolment（在读/注册证明）. The [PIA glossary](https://pia.edu.au/about-us/resources-support/glossary/) gives this expansion; [PAX admission information](https://www.pax.edu.au/future-students/) describes a process issuing VOE after acceptance for international students on non-student visas. These are institutional examples, not universal visa-eligibility rules.
 
-In this system, VOE is a separate international-student fee group: voeTuitionFee is that category's total course tuition, voeLength is duration in weeks, and voeMaterialFee is the materials fee. It is neither online study nor an administrative fee for issuing a VOE document. Do not enter a separately quoted document-issuance fee as voeTuitionFee. Use an institution's explicit VOE-category quote; do not classify automatically from a visa name or the word “online”.
+In legacy records, VOE is a separate international-student fee group: voeTuitionFee is that category's total course tuition, voeLength is duration in weeks, and voeMaterialFee is the materials fee. It is neither online study nor an administrative fee for issuing a VOE document. Do not enter a separately quoted document-issuance fee as voeTuitionFee. Use an institution's explicit VOE-category quote; do not classify automatically from a visa name or the word “online”.
 
 The following price behavior is established by source code; do not ask the user whether the system deducts these amounts automatically:
 
