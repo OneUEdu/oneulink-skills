@@ -1,6 +1,6 @@
 # Course discounts
 
-Use course_discounts_list, course_discount_get, and course_discount_update for existing discounts; schoolCode is required. Lists filter courseCode/type/location exactly and include future and expired records. A successful query does not imply a discount is currently applicable. Obtain id from the list; discountCode is not the detail identifier.
+Use `course_discounts_list` and `course_discount_get` to check existing discounts for the school before writing. Use `course_discount_update` for a matching existing discount. Use `course_discount_create` for a new discount with a verified whole-course price and confirmed student location. Lists filter courseCode/type/location exactly and include future and expired records. Check applicability before using a result. Obtain id from the list and use it for detail and update calls.
 
 ## Amounts and target course
 
@@ -8,12 +8,14 @@ Use course_discounts_list, course_discount_get, and course_discount_update for e
 | --- | --- |
 | courseCode | Existing course code at this school. Changing it reassociates the discount; it does not edit the course master record or annual fees. |
 | type | reduction=fixed reduction（固定减免）, discount=percentage discount（打折扣）. Changing type does not calculate an amount. |
-| discountedFee | Final discounted fee（优惠后费用）in AUD, non-negative with at most two decimal places. Not a deduction amount or percentage. Accepts a number or decimal string; reads return a two-decimal string. |
+| discountedFee | Final discounted **whole-course** tuition in AUD, with at most two decimal places. Enter it only when school evidence covers the whole course. Keep the amount scope aligned with the original total tuition used for comparison. Accepts a non-negative number or decimal string; reads return a two-decimal string. |
 | description / enDescription | Both take English prose. `description` is the English source used by the v2 translation model, despite its generic CRM label（优惠说明）; `enDescription` is the separate CRM English-description field（英文说明）. Do not assume `description` is Chinese or automatically copy a change into both fields. Plain text; null clears them. |
-| location | Applicable student location（学生所在地）: onshore=in Australia（境内）, offshore=outside Australia（境外）. Does not establish citizenship or domestic-student status. |
+| location | Applicable student location（学生所在地）: onshore=in Australia（境内）, offshore=outside Australia（境外）. Required on create. When the school confirms the same verified total applies to both groups, maintain one record per group. Confirm the group if the source is unclear. |
 | haveStudentVisa | Student visa required（要求持有学生签证）: true=required, false=not required, null=unset. This is an eligibility condition, not an update to an individual student's visa status. |
 
 discountCode, the raw discount field, courseEnName, and timezone are read-only. The backend preserves and validates raw discount, which neither the webpage nor MCP exposes for editing. Report validation failures caused by legacy data rather than bypassing them. Saving a discount does not automatically change course totalTuitionFee.
+
+If a school publishes AUD 13,200 for the first year of a three-year course and later years are unknown, record only the confirmed first-year scope. Use `scholarship_benefit_save` when the benefit, target fee, coverage period, and conditions can be supported by the source. If the source only establishes the resulting first-year tuition, use `fee_record_save` for that scoped tuition when it can be recorded accurately. If the available tool or evidence cannot support the scope, report what still needs verification. Leave `discountedFee` untouched in each of these cases.
 
 ## Citizenship and admission conditions
 

@@ -15,7 +15,7 @@ Check the relevant reference and live tool capabilities before promising an oper
 
 For feedback completion, read [the feedback workflow](references/feedback.md#structured-proposals-and-completion-routing). Use the returned `resolution` and original evidence to choose the existing handling, structured-review or news-publication route. A generic status update does not complete an unreviewed proposal. Continue independent, verified work within the employee's existing authorization when another item is blocked; report the concrete remaining work per ticket.
 
-Follow the [fee verification rule](references/courses.md#fee-verification-when-updating-amounts) when changing course prices, including its domestic study-mode exception. Read back the amounts and persisted verification status for each course and year, including batch updates.
+Read the course year with `course_get` before editing tuition, duration, discounts or payments. For `offeringMode=structured`, use the [structured pricing workflow](references/courses.md#structured-pricing-workflow) to locate the record and verify the saved quote. For `legacy`, follow the [fee verification rule](references/courses.md#fee-verification-when-updating-amounts) and its domestic study-mode exception, including batch updates.
 
 Match each fact to a field's meaning before writing. Descriptions and internal consultation notes are not fallback storage for missing fields, tools or permissions. Keep unsupported work unfinished and explain the gap; use [destination selection](references/editing.md#choose-a-destination-before-writing) when a fact does not fit.
 
@@ -32,7 +32,7 @@ For ordinary queries, start with the tool's field descriptions. Load the relevan
 | Channel case progress, customer basics, forms, messages, visa results, partner visa evidence or files | [Read cases](references/cases.md) |
 | Internal case notes or replies, pending/read/mute status, attachments, email, steps, file changes or invoices | [Case operations](references/case-operations.md) |
 | School closure/reopening, names, descriptions, application fees, English requirements, tags, consultation notes | [Schools](references/schools.md) |
-| Course names, major directions and selection requirements, replacements, annual fees, teaching arrangements and practical sites, academic entry requirements, research degree details, English scores, start dates, packaged courses, consultation notes | [Courses and dates](references/courses.md) |
+| Course names, major directions and selection requirements, replacements, annual and structured fees, teaching arrangements and practical sites, academic entry requirements, research degree details, English scores, start dates, packaged courses, consultation notes | [Courses and dates](references/courses.md) |
 | Payment schedules, upfront payments, or placement hours | [Course arrangements](references/course-arrangements.md) |
 | Campus addresses, academic calendars, scholarships, video associations | [School assets](references/assets.md) |
 | School application deadlines by term, who a deadline applies to, early closing, application rules（申请须知） | [School assets](references/assets.md) |
