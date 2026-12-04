@@ -65,10 +65,11 @@ Use the [payment plan guidance](course-arrangements.md#optional-payment-plans) w
 | courseInformation | Annual public course description（课程简介）, **English source text; write in English**: course overview, teaching content or learning outcomes, supporting existing rich-text HTML. Not fallback storage for unmapped locations, fees or feedback. Preserve unrelated existing content and images; see [destination selection](editing.md#choose-a-destination-before-writing). |
 | courseUrl | Annual course source URL（课程来源网址）. The backend requires a valid http/https URL. |
 | academicEntryRequirements | Annual academic entry requirements（学术入学要求）, **English source text; write in English**, plain text with line breaks, maximum 100,000 characters. Course-specific academic eligibility and selection conditions; follow the classification below. Omission preserves; null or whitespace clears. Does not change English requirements, fees or other years. |
-| english | Annual English requirements note（英语要求说明）, **English source text; write in English**, plain text. Preserve applicability, exemptions and alternatives here. Verified IELTS/PTE thresholds also require the corresponding structured scores; this note does not populate them. |
+| english | Annual English requirements note（英语要求说明）, **English source text; write in English**, plain text. Preserve applicability, exemptions and alternatives here. Verified thresholds for IELTS, PTE and the tests under `englishTests` also require the corresponding structured scores; this note does not populate them. Tests without a structured field stay here. |
 | researchDegree | Annual structured research-degree details（研究学位资料）for doctoral and research master's courses, **English source text; write in English**. Whole-field replacement; see [research degree details](#research-degree-details). |
 | intakes | Deprecated intake note（旧入学说明）retained for historical readback only. No daily web editor or MCP write field; never reuse it for academic conditions. Actual dates use the existing structured date tools. Do not rewrite or migrate old content automatically. |
 | ielts / pte | Annual entry-score requirements; see below. |
+| englishTests | Annual scores for other supported tests and test-result validity; see [other tests](#other-tests-englishtests). |
 
 All four boolean flags accept null to unset them; null is distinct from false. Text and URL fields can be cleared with null. The API saves submitted fields. When a year has no recorded row, GET returns null; an edit may populate that annual record, but must not automatically copy the previous year.
 
@@ -160,6 +161,41 @@ This is a patch illustration, not evidence about any real course. Retain the act
 Objects merge individual components. To change only the overall requirement, send `ielts: {overall: 6.5}` and retain omitted components. A component set to null clears that component; ielts/pte set to null clears the whole group. An empty object does not clear a group. The API normalizes an all-empty PTE group to null.
 
 After saving, call `course_get` for the same school, course and year and compare the note and every supported score with the verified source, including already-correct values. If a required value is missing, stale or unsaved, the score update remains unfinished. When handling feedback, do not resolve/close it merely because the note saved; record the gap and retain pending/in_progress until the necessary correction is verified.
+
+### Other tests (englishTests)
+
+`annual.englishTests` holds the other structured tests for the same year. The workflow above applies unchanged: map each verified threshold to its key, keep scope, conditions, exemptions and alternatives in `english`, submit both in the same patch, and read back.
+
+| Key | Test | Scores |
+| --- | --- | --- |
+| toeflIbt | TOEFL iBT, 0–120 scale | Overall 0–120, components 0–30, integers |
+| toeflIbtBand | TOEFL iBT, 1–6 scale | 1–6 in 0.5 increments |
+| cambridge | Cambridge English Scale (C1 Advanced / C2 Proficiency) | 142–210 integers; optional `useOfEnglish` |
+| duolingo | Duolingo English Test | 10–160 in increments of 5 |
+| languagecertAcademic | LanguageCert Academic | 0–100 integers |
+| met | Michigan English Test (MET) | 0–80 integers |
+
+Components use listen/speak/read/write/overall as above. Record the overall the institution states; do not calculate it from components, even for MET, whose official overall is the section average. Keep the two TOEFL scales apart and never convert between tests.
+
+Only LanguageCert Academic belongs in `languagecertAcademic`. Other LanguageCert products (for example International ESOL) and other Michigan tests (MET Go!, ECCE, ECPE) stay in `english`, as do tests with no field such as OET or CELPIP. When the source says only “LanguageCert” and the course/page does not establish the Academic test, keep it in `english`.
+
+`validity` records how recent results must be: `{"months": 1–60, "before": "commencement" | "application" | "admission"}`. Both values are required, and the object is replaced whole; null clears it. Choose `admission` for “before admission” or “prior to admission”. Do not leave a stated validity period only in `english`.
+
+Tests merge per component like IELTS/PTE; a test set to null clears that test. Patch illustration, not evidence about any real course:
+
+```json
+{
+  "annual": {
+    "english": "Applicants who completed two years of study in English may be exempt.",
+    "englishTests": {
+      "toeflIbt": {"overall": 79},
+      "languagecertAcademic": {"overall": 61},
+      "met": {"overall": 53},
+      "validity": {"months": 24, "before": "commencement"}
+    }
+  }
+}
+```
 
 ## Cross-year start dates
 
