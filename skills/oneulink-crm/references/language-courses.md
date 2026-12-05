@@ -46,7 +46,7 @@ In the CRM editor for the language course, choose the form 按主课英语线分
 ```
 主课考试	主课总分	主课单项	周数	考试	总分	听力	阅读	写作	口语	说明
 IELTS	6.5	6	35	IELTS	5	4	4	4	4	含 10 周 GEAP，再读 25 周 PEP
-IELTS	6.5	6	20	IELTS	5.5				5.5		备选路线：只看总分和写作
+IELTS	6.5	6	20	IELTS	5.5			5.5		备选路线：只看总分和写作
 ```
 
 - One row is one entry line of one option in one band.
