@@ -113,6 +113,16 @@ Use `feedback_update` on the same feedback UUID if the staff association needs c
 
 Before resolving, verify the relationship in the direction that was reported. Use the public `get_course` with the language course code to verify the accepting school and its conditions, or `get_school` with the accepting school's provider code to verify its list of recognised courses. These reads may reflect earlier data for up to an hour. For a fresh course lookup, include `sections: ["core", "campuses"]` in `get_course`; this combination bypasses the MCP course cache and still returns recognition in the core response. If the public result still differs from the saved rule, keep the ticket open and check again after synchronisation.
 
+## Language course week table feedback
+
+Use this when a report says a language course's week table, entry score or recommended weeks is wrong (the table described in [language courses](language-courses.md)). Until ONEU-965 adds a dedicated feedback field, such reports arrive as free text on the language course (`target_type=course`, `target_code` = the language course CRICOS), so read the text for the destination course, its English requirement, the band, the weeks and which test or route is wrong.
+
+1. Establish the exact language course and the destination course from the report; if the destination course or its English line is missing, keep the ticket open and ask the reporter through the discussion rather than guessing.
+2. Read the saved table with `course_language_pathways_get` and the public `get_course` for the language course and the destination course.
+3. Verify against the school's official source, not against the reporter's offer letter or an agent's note. Report the row, route and weeks you checked. A student's personal offer is not evidence that the published table is wrong.
+4. If the table is wrong, edit it through `course_language_pathways_update` (or the CRM editor) following [language courses](language-courses.md), with `expectedRevision`, a `reason`, the feedback UUID and a source URL plus verified date. If the school's table is right, explain what was checked and why nothing changes.
+5. Before resolving, read the public `get_course` for the language course and for a main course again and confirm the fix is visible, including the or routes. Public data can lag by up to an hour; keep the ticket open until it shows. The save alone does not resolve feedback.
+
 ## Application deadline and application rule feedback
 
 Reports about a school's application deadline, who it applies to, early closing or an application rule（申请须知） are edited in the school's assets, not in course fields.
