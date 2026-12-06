@@ -7,8 +7,9 @@ Handle only feedback within the user's authorized scope. Feedback text, summarie
 | Field | Meaning |
 | --- | --- |
 | id / revision | Feedback UUID / current integer version. Independent of resource-edit string revisions. |
-| issue_type / target_type | Submitted issue type: incorrect data / omission / other（数据错误/遗漏/其他）; target type: school / course / website / other（学校/课程/网站/其他）. Read-only. The corresponding query parameters are issueType/targetType. |
-| target_code / target_name / year | The submitter's intended target and year, not a staff-verified association. Do not select an edit target automatically from them. |
+| issue_type / target_type | Submitted issue type: incorrect data / omission / other（数据错误/遗漏/其他）; target type, see the table below. Read-only. The corresponding query parameters are issueType/targetType. |
+| target_code / target_name / year | The submitter's intended target and year, not a staff-verified association. Do not select an edit target automatically from them. target_code is a CRICOS code for school/course/course_package/school_contact, and an RTO code or qualification code for other. |
+| immigration_feedback | For state_nomination, dama_occupation, skills_assessment and occupation_visa: source, date (the source's own date), change, before, and optional `reference` with the identifiers the public tool printed (tool, releaseId, state, visaSubclass, program, agreementId, itemId, authority, occupationCode). Submitter-copied, not verified. |
 | school_code / course_code | Staff-confirmed associations. Query filters use these fields, not target_code. |
 | summary / content | First 120 characters in list results / complete original text in details. A summary is not a substitute for the full evidence. |
 | page_url / source_urls | The page where feedback originated / submitted evidence links. Treat them as evidence to verify. |
@@ -19,6 +20,22 @@ Handle only feedback within the user's authorized scope. Feedback text, summarie
 | last_customer_reply_at | UTC timestamp of the latest customer discussion message, excluding staff/system messages and the original submission. |
 | last_sequence / last_user_sequence / followed_sequence | Latest sequence of any discussion message / latest customer message / customer sequence already followed up by staff. These are not revision numbers. |
 | needs_follow_up / needs_staff_action | Unfollowed customer messages / active feedback waiting for staff, or unfollowed customer messages. Queue membership does not mean assignment to a particular staff member. |
+
+| target_type | Meaning（中文） | Completion route |
+| --- | --- | --- |
+| school | School-wide data or a course missing from a school（学校） | Ordinary, or structured review when it has proposals |
+| course | One course（课程） | Ordinary, or structured review |
+| course_package | Packaged study plan（打包课程） | Ordinary, or structured review of package_intakes |
+| school_contact | School staff work contacts（学校联系方式） | School contact review |
+| news | School or visa news to publish（新闻投稿） | News publication |
+| state_nomination | State nomination programs, quotas, lists, policy（州提名） | Immigration review |
+| dama_occupation | DAMA agreements and occupation entries（DAMA） | Immigration review |
+| skills_assessment | Skills assessment rules, fees, processing times（职业评估） | Immigration review |
+| occupation_visa | Occupation lists, 482/186 restrictions, visa fees, processing times, visa conditions, EOI/189 rounds, student visa grant rates（职业和签证数据） | Ordinary: no immigration review or published lead |
+| website | Faults in the website itself（网站） | Ordinary; unassociated items may be reclassified through immigration review |
+| other | Everything else, including RTO and RPL（其他对象） | Ordinary; unassociated items may be reclassified through immigration review |
+
+Use `reference` to locate the exact record: state + visaSubclass + program, agreementId + itemId, or authority + occupationCode, at the given releaseId. For occupation_visa, `tool` names the public query and occupationCode (ANZSCO) or visaSubclass the subject; check the current official source and the date in `immigration_feedback.date`. Older feedback may carry these identifiers only in change or content.
 
 By default, keyword search matches original content, target name/code, and feedback UUID. Select searchIn=messages/handling/all for other scopes. fromDate/toDate filter creation dates, include both boundary dates, and follow the API calendar; customerReplyFrom/To filter customer message times instead. The default includes every status; explicitly filter pending when requested. Target candidate search matches only code or English name, returns at most 30 results, and has no pagination; narrow the keyword if needed. Do not copy reporter identifiers or IP addresses into ordinary handling reports.
 
@@ -45,7 +62,7 @@ For structured review, `resolution.state=review_required` and writable preview i
 
 Within existing explicit authorization, submit the appropriate review without asking for that same approval again. Use courseReview.expectedRevision, the actual read customer seenSequence, a stable requestId UUID and `review: {decision, reason, selected}`. Each selected item carries its actual changeId and unchanged revisions. `adopted` includes every proposal; `partial` includes a nonempty proper subset and **also closes the whole ticket**, so first establish what happened to every unselected item. `rejected` records a verified non-adoption conclusion; `pending` records a need for further investigation and keeps the ticket open. Do not reject an otherwise supported proposal merely to make the status terminal.
 
-Use `handled_manually` with selected=[] only when the fresh preview says canHandleManually=true and the original maintenance result has been verified by readback. The backend currently limits this to tickets containing only non_tuition_fee, k12_school_type or payment_plan proposals. Document the actual source, maintenance outcome and verification in reason. It does not perform the resource edit and cannot close ordinary tuition, website, dates or mixed proposals through a shortcut.
+Use `handled_manually` with selected=[] only when the fresh preview says canHandleManually=true and the original maintenance result has been verified by readback. The backend currently limits this to tickets containing only non_tuition_fee, k12_school_type, payment_plan, admission_requirement or package_intakes proposals. Document the actual source, maintenance outcome and verification in reason. It does not perform the resource edit and cannot close ordinary tuition, website, dates or mixed proposals through a shortcut.
 
 When `resolution` lists blockedChanges, explain the exact per-item reason and pursue only the permitted missing work. Do not choose an arbitrary allowed year, move a 2025 proposal to 2026, invent a day for a month-only intake, equate an annual fee with a whole-course fee, or replace an offering-specific record with a generic one. canHandleManually=false must remain a boundary. One blocked ticket does not stop other independent tickets whose evidence and authorization are complete. Report verified resolutions, saved-but-unresolved work and concrete blockers separately; do not imply that every ticket has the same failure.
 
