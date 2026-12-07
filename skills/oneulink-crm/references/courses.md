@@ -63,6 +63,7 @@ Read back the saved amounts and `annual.isAccurateFee` with `course_get`. The co
    | 一张价表含基本学费、材料费和兄弟姐妹优惠 | 以 `course_update` 保持确认的课年基本学费。分档或有独立计费规则的学费、材料费写收费行，兄弟姐妹优惠写优惠记录。金额、单位、封顶和适用范围分别保留。尚不能自动判定的条件如 `sibling_rank` 放在 `scopeAttrs`，标明需向学校核对。 |
    | 新校首次只录一项奖学金 | 读取 `scholarship_benefits_list` 后直接以 `scholarship_benefit_save` 录入。需要建方案或收费时另有明确的业务事实和授权。 |
    | 同一来源发布修订价表 | 核对原记录并沿用同一 `sourceKey`、`lineKey`，列出新增、覆盖和待核差异。重复提交修订更新同一条记录。 |
+   | 只改中小学实际开放的入学年级 | 先用 `study_options_get` 读取指定年度的现值与 `revision`，再通过 `study_option_year_upsert` 更新 `patch.extraAttrs.open_entry_years`。按[开放年级录入约定](orthogonal-pricing.md#中小学开放入学年级)保留该年度的其他扩展属性。 |
    | 一次录入三条或更多收费 | 使用 `fee_records_bulk_import`。先预览，将校验结果和实际待写对象交给顾问，再按第 5 步完成。 |
    | 纯学校或课程说明，例如校服由学生自行购买 | 根据适用范围更新已有学校档案或课程说明，保留其他有效内容。当前入口缺匹配字段或权限时说明未完成项。 |
 

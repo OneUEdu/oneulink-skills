@@ -12,6 +12,14 @@
 | 优惠百分比与固定额 | 百分比用 `valueUnit: "bps"`，15% 传 1500。固定金额用 `valueUnit: "minor"`。保留优惠的目标费项和范围。 |
 | 付款清单 | 只填已核对的期次、触发条件和范围。清单一行付款或分期小计不替代基本学费。旧课年回看[付款字段含义](course-arrangements.md#optional-payment-plans)。 |
 
+## 中小学开放入学年级
+
+用年度规格的 `extraAttrs.open_entry_years` 列出学校实际开放入学的年级。传 0 到 12 的整数数组，Reception 为 `0`。例如只开放 7、8、10 年级时填 `[7, 8, 10]`。课程覆盖年级的上下限仍用 `yearLevelMin` 和 `yearLevelMax` 表达。
+
+先读 `study_options_get` 返回的当前年度规格和集合 `revision`。`extraAttrs` 提交时会替换普通扩展属性，所以更新开放年级时要保留同一年度已有的其他业务属性，如 `campus_intakes`、`is_coe_eligible`。已有译文 `i18n` 和公开条款 `public_items` 无需改动时可以省略，由服务器保留。需要编辑它们时，按下节准备可写内容，省略服务端生成的 `_h`、`_lh`、`_vh`、`_source` 和 `_sources`。
+
+只改开放年级时省略 `projectionMode` 和其他年度字段。写入后回读同一年度，确认开放年级已更新，投影模式与相关扩展属性仍符合原记录。已有有效的公开 `admission_entries` 时，报价资格优先按这些招生条目核对年级、受众和入学批次。
+
 ## 三语原文与自定义公开条款
 
 可翻译的主列写英文原文。表单、MCP 或 API 发现中文主列时会拒收，应更正主列，再把简体和繁体放到 `extraAttrs.i18n`。译文字段使用数据库列名。按各表实际字段填写：
