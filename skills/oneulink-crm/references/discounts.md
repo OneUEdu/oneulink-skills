@@ -15,7 +15,7 @@ Use `course_discounts_list` and `course_discount_get` to check existing discount
 
 discountCode, the raw discount field, courseEnName, and timezone are read-only. The backend preserves and validates raw discount, which neither the webpage nor MCP exposes for editing. Report validation failures caused by legacy data rather than bypassing them. Saving a discount does not automatically change course totalTuitionFee.
 
-If a school publishes AUD 13,200 for the first year of a three-year course and later years are unknown, record only the confirmed first-year scope. Use `scholarship_benefit_save` when the benefit, target fee, coverage period, and conditions can be supported by the source. If the source only establishes the resulting first-year tuition, use `fee_record_save` for that scoped tuition when it can be recorded accurately. If the available tool or evidence cannot support the scope, report what still needs verification. Leave `discountedFee` untouched in each of these cases.
+If a school publishes a scoped first-year fee (e.g., AUD 13,200 for year 1 while later years are unknown), first check course_get for the target year's offeringMode. Only write the scoped tuition to fee_record_save when the course year is in structured mode (or after enabling structured mode with confirmed baseline data); for legacy course years, do NOT silently write only to fee_record_save without updating or flagging the legacy course data, because legacy pages read resource_course_data as baseline and will not surface isolated fee_record_save rows. Never fabricate a whole-course discountedFee.
 
 ## Citizenship and admission conditions
 

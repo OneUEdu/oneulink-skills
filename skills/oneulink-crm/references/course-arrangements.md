@@ -6,6 +6,8 @@ Before an authorized edit, establish the exact school/course, evidence year and 
 
 ## Optional payment plans
 
+Note: Legacy payment plan fields (offshorePaymentPlan / onshorePaymentPlan / etc.) apply to offeringMode = legacy course years. If course_get shows offeringMode = structured, maintain manual payment plans via manual_payment_plan_save instead. Deletion of orthogonal pricing records stays in the web CRM (not via MCP).
+
 | Student category | annual field |
 | --- | --- |
 | Offshore international | offshorePaymentPlan |
