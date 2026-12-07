@@ -15,7 +15,7 @@ Check the relevant reference and live tool capabilities before promising an oper
 
 For feedback completion, read [the feedback workflow](references/feedback.md#structured-proposals-and-completion-routing). Use the returned `resolution` and original evidence to choose the existing handling, structured-review or news-publication route. A generic status update does not complete an unreviewed proposal. Continue independent, verified work within the employee's existing authorization when another item is blocked; report the concrete remaining work per ticket.
 
-Read the course year with `course_get` before editing tuition, duration, discounts or payments. For `offeringMode=structured`, use the [structured pricing workflow](references/courses.md#structured-pricing-workflow) to locate the record and verify the saved quote. For `legacy`, follow the [fee verification rule](references/courses.md#fee-verification-when-updating-amounts) and its domestic study-mode exception, including batch updates.
+拿到学校价表、奖学金、修订资料或付款清单时，走[正交收费录入流程](references/courses.md#structured-pricing-workflow)，依次读来源、定位学校与课年、拆分资料、匹配已有记录、预览并写入、回读核对。三条或更多收费先用批导预览，等顾问确认后提交同批数据。单独的奖学金可走优惠工具，纯学校或课程说明走相应资料入口。维护 `legacy` 课年的基本费用时继续遵循[费用核验规则](references/courses.md#fee-verification-when-updating-amounts)，包括境内修读方式例外。
 
 Match each fact to a field's meaning before writing. Descriptions and internal consultation notes are not fallback storage for missing fields, tools or permissions. Keep unsupported work unfinished and explain the gap; use [destination selection](references/editing.md#choose-a-destination-before-writing) when a fact does not fit.
 

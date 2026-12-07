@@ -14,7 +14,7 @@ shared and annual have independent revisions. Send only the revisions for modifi
 
 ## Annual fees and student categories
 
-For both `offeringMode=legacy` and `offeringMode=structured`, use `course_update` to maintain the course year's baseline tuition and duration. Use the baseline tuition or duration when the applicable scoped records do not supply it for the requested audience, campus, year level or other dimension. Use `fee_record_save` for scoped charges and `study_option_year_upsert` for option-specific duration. For structured course years, maintain manual payments through `manual_payment_plan_save`. The annual `*PaymentPlan` fields apply to legacy course years.
+For both `offeringMode=legacy` and `offeringMode=structured`, use `course_update` to maintain the course year's baseline tuition and duration. Use the baseline tuition or duration when the applicable scoped records do not supply it for the requested audience, campus, year level or other dimension. 分档收费和方案年度规格按[正交收费录入流程](#structured-pricing-workflow)维护。人工付款使用正交付款清单，旧年度 `*PaymentPlan` 字段仅用于 `legacy` 课年。
 
 All amounts below are non-negative integers in AUD; durations are non-negative whole weeks. null clears a recorded value; 0 is valid. The website may fall back to another fee category. An empty value or 0 does not guarantee an empty or free public quote; do not treat a fallback display as the selected year's recorded data.
 
@@ -54,11 +54,21 @@ Read back the saved amounts and `annual.isAccurateFee` with `course_get`. The co
 
 ## Structured pricing workflow
 
-1. Read `course_get` for the exact school, course and commencement year. To maintain baseline tuition or duration, follow the [annual fee guidance](#annual-fees-and-student-categories). For scoped records in a structured course year, use the dedicated tools below and match the institution's audience, study option, campus, intake, program, year level and duration when those dimensions apply. Reception uses year level `0`.
-2. Read `study_options_get` and use `study_option_year_upsert` for a specific year's study duration or scope. Use `study_option_save` for the shared identity of a study option.
-3. For an individual charge, read `fee_records_list` and write the returned fee record with `fee_record_save`. Retain stable source and line keys, the current collection revision, billing unit and effective dates. Enter integer amounts in the ISO 4217 minor unit for the given currency, such as AUD 1.00 = 100 and VND 1 = 1. Keep the institution's amount text in `amountDisplay`. Use `display_only` for unverified amounts, bespoke ranges or special terms. It preserves the evidence without contributing to budget or 1043 payment calculations. Use `standard` only for a complete, verified scope and amount.
-4. For student scholarships or discounts, use `scholarship_benefits_list` and `scholarship_benefit_save`. Preserve the target fee and the actual conditions. The percentage unit is `bps` (15% = 1500) and the fixed money unit is `minor`. For a confirmed manual payment schedule, use `manual_payment_plans_list` and `manual_payment_plan_save`; retain the documented plan and its applicable scope.
-5. Mark evidence `public` only when suitable for public display. The default is `internal_only`. Keep staff-only content in the internal fields. Course fees and scholarships are for student charges and concessions; agent commission does not belong in either record. After saving, read back the changed record and use `course_pricing_preview` for the same scope. If the scope cannot be matched to an exact record, leave the proposal pending and state which school evidence is missing.
+1. **读来源。** 从学校官网或价目表核对费用项目、金额、计费单位、封顶、适用学生、生效期和币种。只把确定可公开的证据设为 `public`，其他来源用 `internal_only`。B2B 代理返佣不进入收费、优惠、备注或译文。
+2. **定位学校、课程及年度。** 用查询结果确认学校、课程代码和实际适用的开课年度。通过 `course_get` 读取课年 `offeringMode` 与基本学费，按实际需要读取方案、收费、优惠或人工付款集合。核对受众、校区、年级、入学季和项目。Reception 传年级 `0`。学校级优惠按来源限定对象，课程未限定时不填课程代码。
+3. **拆分资料。**
+
+   | 资料 | 写入位置 |
+   | --- | --- |
+   | 一张价表含基本学费、材料费和兄弟姐妹优惠 | 以 `course_update` 保持确认的课年基本学费。分档或有独立计费规则的学费、材料费写收费行，兄弟姐妹优惠写优惠记录。金额、单位、封顶和适用范围分别保留。尚不能自动判定的条件如 `sibling_rank` 放在 `scopeAttrs`，标明需向学校核对。 |
+   | 新校首次只录一项奖学金 | 读取 `scholarship_benefits_list` 后直接以 `scholarship_benefit_save` 录入。需要建方案或收费时另有明确的业务事实和授权。 |
+   | 同一来源发布修订价表 | 核对原记录并沿用同一 `sourceKey`、`lineKey`，列出新增、覆盖和待核差异。重复提交修订更新同一条记录。 |
+   | 一次录入三条或更多收费 | 使用 `fee_records_bulk_import`。先预览，将校验结果和实际待写对象交给顾问，再按第 5 步完成。 |
+   | 纯学校或课程说明，例如校服由学生自行购买 | 根据适用范围更新已有学校档案或课程说明，保留其他有效内容。当前入口缺匹配字段或权限时说明未完成项。 |
+
+4. **匹配已有记录。** 方案按 `optionCode`，共享信息用 `study_option_save`，年度规格用 `study_option_year_upsert`。收费、优惠、人工付款按 `sourceKey + lineKey` 匹配，并使用各集合最新 `revision`。付款清单经 `manual_payment_plans_list` 读取、`manual_payment_plan_save` 保存。跟随[字段和金额约定](orthogonal-pricing.md)，只提交有依据的变更。
+5. **预览并写入。** 三条或更多收费，或收费与年度规格联动时，调用 `fee_records_bulk_import(dryRun: true)`，按预览返回的 `summary.downgradeReasons` 告知顾问哪些是仅展示、原因是什么，并列出本次真正待写的对象。顾问确认前不正式写入。确认后使用 `dryRun: false`，原样传回 `previewDigest`、同一批 `patch.records` 和如有的完整 `patch.studyOptionYear`。任何待写字段或相关版本变化时重新预览并确认，包括只修改年度的 `patch`。正式批导重试使用同一操作键与请求。少量独立收费可在已有授权下用 `fee_record_save`。正交记录删除由顾问在 Web CRM 操作。
+6. **回读核对。** 使用对应列表回读变更记录。课程相关变更用 `course_pricing_preview` 查询同课年、同受众和适用范围，核对实际报价、基线回退和付款条件。可读取官网时核对三语与 `publicItems` 展示，依据回读结果报告已保存项和待核项。
 
 ## Payment plans and upfront payments
 

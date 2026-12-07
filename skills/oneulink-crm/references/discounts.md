@@ -15,7 +15,7 @@ Use `course_discounts_list` and `course_discount_get` to check existing discount
 
 discountCode, the raw discount field, courseEnName, and timezone are read-only. The backend preserves and validates raw discount, which neither the webpage nor MCP exposes for editing. Report validation failures caused by legacy data rather than bypassing them. Saving a discount does not automatically change course totalTuitionFee.
 
-If a school publishes a scoped first-year fee (e.g., AUD 13,200 for year 1 while later years are unknown), first check course_get for the target year's offeringMode. Only write the scoped tuition to fee_record_save when the course year is in structured mode (or after enabling structured mode with confirmed baseline data); for legacy course years, do NOT silently write only to fee_record_save without updating or flagging the legacy course data, because legacy pages read resource_course_data as baseline and will not surface isolated fee_record_save rows. Never fabricate a whole-course discountedFee.
+适用于特定年级、首学年、校区等范围的收费或优惠，按[正交收费录入流程](courses.md#structured-pricing-workflow)核对课年模式和基本学费。首学年费用只覆盖首学年。仅当学校确认全程优惠价时，才填写旧优惠的全程 `discountedFee`。
 
 ## Citizenship and admission conditions
 
