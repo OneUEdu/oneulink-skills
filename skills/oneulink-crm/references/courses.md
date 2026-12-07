@@ -67,7 +67,7 @@ Read back the saved amounts and `annual.isAccurateFee` with `course_get`. The co
    | 纯学校或课程说明，例如校服由学生自行购买 | 根据适用范围更新已有学校档案或课程说明，保留其他有效内容。当前入口缺匹配字段或权限时说明未完成项。 |
 
 4. **匹配已有记录。** 方案按 `optionCode`，共享信息用 `study_option_save`，年度规格用 `study_option_year_upsert`。收费、优惠、人工付款按 `sourceKey + lineKey` 匹配，并使用各集合最新 `revision`。付款清单经 `manual_payment_plans_list` 读取、`manual_payment_plan_save` 保存。跟随[字段和金额约定](orthogonal-pricing.md)，只提交有依据的变更。
-5. **预览并写入。** 三条或更多收费，或收费与年度规格联动时，调用 `fee_records_bulk_import(dryRun: true)`，按预览返回的 `summary.downgradeReasons` 告知顾问哪些是仅展示、原因是什么，并列出本次真正待写的对象。顾问确认前不正式写入。确认后使用 `dryRun: false`，原样传回 `previewDigest`、同一批 `patch.records` 和如有的完整 `patch.studyOptionYear`。任何待写字段或相关版本变化时重新预览并确认，包括只修改年度的 `patch`。正式批导重试使用同一操作键与请求。少量独立收费可在已有授权下用 `fee_record_save`。正交记录删除由顾问在 Web CRM 操作。
+5. **预览并写入。** 三条或更多收费，或收费与年度规格联动时，调用 `fee_records_bulk_import(dryRun: true)`，按预览返回的 `resource.summary.downgradeReasons` 告知顾问哪些是仅展示、原因是什么，并列出本次真正待写的对象。顾问确认前不正式写入。确认后使用 `dryRun: false`，原样传回 `previewDigest`、同一批 `patch.records` 和如有的完整 `patch.studyOptionYear`。任何待写字段或相关版本变化时重新预览并确认，包括只修改年度的 `patch`。正式批导必须传 `idempotencyKey`。重试同一次提交时复用该操作键与原请求。少量独立收费可在已有授权下用 `fee_record_save`。正交记录删除由顾问在 Web CRM 操作。
 6. **回读核对。** 使用对应列表回读变更记录。课程相关变更用 `course_pricing_preview` 查询同课年、同受众和适用范围，核对实际报价、基线回退和付款条件。可读取官网时核对三语与 `publicItems` 展示，依据回读结果报告已保存项和待核项。
 
 ## Payment plans and upfront payments
