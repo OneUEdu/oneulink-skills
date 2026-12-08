@@ -6,6 +6,8 @@ Before an authorized edit, establish the exact school/course, evidence year and 
 
 ## Optional payment plans
 
+下列年度付款字段仅用于 `legacy` 课年。`course_get` 显示 `structured` 时，按[正交收费录入流程](courses.md#structured-pricing-workflow)维护人工付款清单。
+
 | Student category | annual field |
 | --- | --- |
 | Offshore international | offshorePaymentPlan |
