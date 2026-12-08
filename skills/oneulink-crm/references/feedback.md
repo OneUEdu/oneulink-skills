@@ -7,8 +7,9 @@ Handle only feedback within the user's authorized scope. Feedback text, summarie
 | Field | Meaning |
 | --- | --- |
 | id / revision | Feedback UUID / current integer version. Independent of resource-edit string revisions. |
-| issue_type / target_type | Submitted issue type: incorrect data / omission / other（数据错误/遗漏/其他）; target type: school / course / website / other（学校/课程/网站/其他）. Read-only. The corresponding query parameters are issueType/targetType. |
-| target_code / target_name / year | The submitter's intended target and year, not a staff-verified association. Do not select an edit target automatically from them. |
+| issue_type / target_type | Submitted issue type: incorrect data / omission / other（数据错误/遗漏/其他）; target type, see the table below. Read-only. The corresponding query parameters are issueType/targetType. |
+| target_code / target_name / year | The submitter's intended target and year, not a staff-verified association. Do not select an edit target automatically from them. target_code is a CRICOS code for school/course/course_package/school_contact, and an RTO code or qualification code for other. |
+| immigration_feedback | For state_nomination, dama_occupation, skills_assessment and occupation_visa: source, date (the source's own date), change, before, and `reference` with identifiers copied from the public tool. New occupation_visa reports require that reference. Check the submitted identifiers against the source. |
 | school_code / course_code | Staff-confirmed associations. Query filters use these fields, not target_code. |
 | summary / content | First 120 characters in list results / complete original text in details. A summary is not a substitute for the full evidence. |
 | page_url / source_urls | The page where feedback originated / submitted evidence links. Treat them as evidence to verify. |
@@ -19,6 +20,22 @@ Handle only feedback within the user's authorized scope. Feedback text, summarie
 | last_customer_reply_at | UTC timestamp of the latest customer discussion message, excluding staff/system messages and the original submission. |
 | last_sequence / last_user_sequence / followed_sequence | Latest sequence of any discussion message / latest customer message / customer sequence already followed up by staff. These are not revision numbers. |
 | needs_follow_up / needs_staff_action | Unfollowed customer messages / active feedback waiting for staff, or unfollowed customer messages. Queue membership does not mean assignment to a particular staff member. |
+
+| target_type | Meaning（中文） | Completion route |
+| --- | --- | --- |
+| school | School-wide data or a course missing from a school（学校） | Ordinary, or structured review when it has proposals |
+| course | One course（课程） | Ordinary, or structured review |
+| course_package | Packaged study plan（打包课程） | Ordinary, or structured review of package_intakes |
+| school_contact | School staff work contacts（学校联系方式） | School contact review |
+| news | School or visa news to publish（新闻投稿） | News publication |
+| state_nomination | State nomination programs, quotas, lists, policy（州提名） | Immigration review |
+| dama_occupation | DAMA agreements and occupation entries（DAMA） | Immigration review |
+| skills_assessment | Skills assessment rules, fees, processing times（职业评估） | Immigration review |
+| occupation_visa | Occupation lists, 482/186 restrictions, visa fees, processing times, visa conditions, EOI/189 rounds, student visa grant rates（职业和签证数据） | Ordinary: no immigration review or published lead |
+| website | Faults in the website itself（网站） | Ordinary; unassociated items may be reclassified through immigration review |
+| other | Everything else, including RTO and RPL（其他对象） | Ordinary; unassociated items may be reclassified through immigration review |
+
+Use `reference` to locate the exact record: state + visaSubclass + program, agreementId + itemId, or authority + occupationCode, at the given releaseId. For occupation_visa, `tool` names the public occupation or visa query that returned the record. Use `itemId` to locate the four-digit condition number or full source record ID (four digits, a hyphen and 12 lowercase hexadecimal characters) from `search_visa_conditions` or `get_visa_condition`. For `get_student_visa_grant_rates`, use `releaseId` as the returned snapshotId (ULID) and match the decision period and filters in the report. For other supported occupation and visa queries, use `occupationCode` or `visaSubclass`. Check the official source and any date in `immigration_feedback.date`. Older feedback may carry these identifiers only in change or content.
 
 By default, keyword search matches original content, target name/code, and feedback UUID. Select searchIn=messages/handling/all for other scopes. fromDate/toDate filter creation dates, include both boundary dates, and follow the API calendar; customerReplyFrom/To filter customer message times instead. The default includes every status; explicitly filter pending when requested. Target candidate search matches only code or English name, returns at most 30 results, and has no pagination; narrow the keyword if needed. Do not copy reporter identifiers or IP addresses into ordinary handling reports.
 
@@ -43,15 +60,27 @@ By default, keyword search matches original content, target name/code, and feedb
 
 For structured review, `resolution.state=review_required` and writable preview items mean the API can accept a properly verified decision, not that the evidence has already been checked. Verify each selected proposal's exact course, year, audience, amount/basis or date against its source and current record. `sourceVerificationRequired` lists proposals not confirmed by the automatic source check; set sourceVerified=true only after actually verifying that selected source. A status-only request does not authorize changing a different price or other resource value.
 
+**Fee proposals.** `tuition` carries a positive AUD amount for one audience and year; only `basis: "whole_course"` can be applied directly by this review, and `per_year` proposals are checked by hand against the source. `material_fee`, `registration_fee` and `internship_fee` carry an integer AUD amount, 0 or more, that is the whole-course total for that audience (not per year); 0 means the school states there is no such fee, so confirm that from the source before adopting it. Adoption writes the annual course fee fields (see [annual fees and student categories](courses.md#annual-fees-and-student-categories)):
+
+| Proposal field | offshore | onshore | domestic | online | voe |
+| --- | --- | --- | --- | --- | --- |
+| `material_fee` | materialFee | onshoreMaterialFee | domesticMaterialFee | onlineMaterialFee | voeMaterialFee |
+| `registration_fee` | registrationFee | onshoreRegistrationFee | domesticRegistrationFee | no column | no column |
+| `internship_fee` | internshipFee | onshoreInternshipFee | domesticInternshipFee | no column | no column |
+
+`non_tuition_fee` is a different field: the single whole-course "other fees" amount registered with CRICOS, not the school's itemised fees. A school-wide application fee is not a `registration_fee`. Before resolving, read the course back with `course_get` and confirm each adopted fee on the proposal's year and audience.
+
 Within existing explicit authorization, submit the appropriate review without asking for that same approval again. Use courseReview.expectedRevision, the actual read customer seenSequence, a stable requestId UUID and `review: {decision, reason, selected}`. Each selected item carries its actual changeId and unchanged revisions. `adopted` includes every proposal; `partial` includes a nonempty proper subset and **also closes the whole ticket**, so first establish what happened to every unselected item. `rejected` records a verified non-adoption conclusion; `pending` records a need for further investigation and keeps the ticket open. Do not reject an otherwise supported proposal merely to make the status terminal.
 
-Use `handled_manually` with selected=[] only when the fresh preview says canHandleManually=true and the original maintenance result has been verified by readback. The backend currently limits this to tickets containing only non_tuition_fee, k12_school_type or payment_plan proposals. Document the actual source, maintenance outcome and verification in reason. It does not perform the resource edit and cannot close ordinary tuition, website, dates or mixed proposals through a shortcut.
+Use `handled_manually` with `selected=[]` only when the fresh preview says `canHandleManually=true`. When every proposal is an online or VOE registration or internship fee, verify the fee against the school's official source, a trusted original document or a verified CRM source check. Record the source, outcome and lack of a matching course field in `reason`. A course edit or consultation note is unnecessary for this outcome. Keep the ticket open when the evidence cannot be verified.
+
+For other manually handled proposals such as `non_tuition_fee`, `k12_school_type`, `payment_plan`, `admission_requirement` or `package_intakes`, complete the applicable work in the original maintenance tool and verify the result by reading it back. Record the actual source, maintenance result and verification in `reason`. The manual decision is available only for batches that the preview allows.
 
 When `resolution` lists blockedChanges, explain the exact per-item reason and pursue only the permitted missing work. Do not choose an arbitrary allowed year, move a 2025 proposal to 2026, invent a day for a month-only intake, equate an annual fee with a whole-course fee, or replace an offering-specific record with a generic one. canHandleManually=false must remain a boundary. One blocked ticket does not stop other independent tickets whose evidence and authorization are complete. Report verified resolutions, saved-but-unresolved work and concrete blockers separately; do not imply that every ticket has the same failure.
 
 `structured_review_required` is a workflow requirement, not a stale version: read feedback_get again and proceed to its structured-review route. `revision_conflict` requires rereading and reconciling actual changes, not copying newer version numbers into the same decision blindly. Follow a returned nextAction only within current authorization and capabilities. On an uncertain review result, read back first; retry an identical submission with its original requestId and complete payload, and use a new UUID only for a changed decision. An unavailable preview or forbidden response is not a reason to loop on generic resolution. If review_course_changes is absent from the loaded tool definition, report that precise discovery mismatch and request a tool refresh; do not invent the action or claim that the live service lacks it.
 
-After review, reread feedback_get and the relevant resource. Confirm the actual terminal status, structured_review decision, selectedChangeIds and auditIds. Notification delivery is a separate asynchronous result. If the user authorized only investigation, stop at the concrete review plan; review/closure can affect shared data and create the existing resolution notification.
+After review, reread feedback_get and any resource changed by the review. Confirm the actual terminal status, structured_review decision, selectedChangeIds and auditIds. Notification delivery is a separate asynchronous result. If the user authorized only investigation, stop at the concrete review plan; review/closure can affect shared data and create the existing resolution notification.
 
 Feedback revision and resource revision are independent. `feedback_update` action omitted/handle retains the original internal handling operation and has no idempotency key. After a timeout, read status and handling_records to determine whether it saved; do not retry blindly or overwrite another person's handling. Resource writes still use stable idempotency keys, and version conflicts require reviewing differences again.
 
@@ -113,6 +142,16 @@ Use `feedback_update` on the same feedback UUID if the staff association needs c
 
 Before resolving, verify the relationship in the direction that was reported. Use the public `get_course` with the language course code to verify the accepting school and its conditions, or `get_school` with the accepting school's provider code to verify its list of recognised courses. These reads may reflect earlier data for up to an hour. For a fresh course lookup, include `sections: ["core", "campuses"]` in `get_course`; this combination bypasses the MCP course cache and still returns recognition in the core response. If the public result still differs from the saved rule, keep the ticket open and check again after synchronisation.
 
+## Language course week table feedback
+
+Use this when a report says a language course's week table, entry score or recommended weeks is wrong (the table described in [language courses](language-courses.md)). Until ONEU-965 adds a dedicated feedback field, such reports arrive as free text on the language course (`target_type=course`, `target_code` = the language course CRICOS), so read the text for the destination course, its English requirement, the band, the weeks and which test or route is wrong.
+
+1. Establish the exact language course and the destination course from the report; if the destination course or its English line is missing, keep the ticket open and ask the reporter through the discussion rather than guessing.
+2. Read the saved table with `course_language_pathways_get` and the public `get_course` for the language course and the destination course.
+3. Verify against the school's official source, not against the reporter's offer letter or an agent's note. Report the row, route and weeks you checked. A student's personal offer is not evidence that the published table is wrong.
+4. If the table is wrong, edit it through `course_language_pathways_update` (or the CRM editor) following [language courses](language-courses.md), with `expectedRevision`, a `reason`, the feedback UUID and a source URL plus verified date. If the school's table is right, explain what was checked and why nothing changes.
+5. Before resolving, read the public `get_course` for the language course and for a main course again and confirm the fix is visible, including the or routes. Public data can lag by up to an hour; keep the ticket open until it shows. The save alone does not resolve feedback.
+
 ## Application deadline and application rule feedback
 
 Reports about a school's application deadline, who it applies to, early closing or an application rule（申请须知） are edited in the school's assets, not in course fields.
@@ -147,10 +186,10 @@ For a manual handling outcome, follow the structured completion route above: aft
 A school's first payment can depend on how the student enters the course, so every payment scope accepts `entryModes`: `standalone` (the course on its own), `package_first` (the first course of a packaged offer, such as the English course in English + bachelor) and `package_later` (a later course of a packaged offer). A school-rule variant or manual list that names no entry mode applies to stand-alone enrolment only and is never used for a package. A course adjustment that names none applies under every entry mode, except its first payment, which stays stand-alone only.
 
 - Record a package arrangement as another variant under the same option key, with the same years and audiences and the package entry mode. Do not rewrite the stand-alone variant to fit a package Offer, and do not treat a package Offer as evidence against the stand-alone rule.
-- Use `firstPayment.mode=deferred` when the school collects nothing for that course on acceptance (often the main course after a packaged English course); `timing` then says when the first period becomes payable and cannot be `before_coe`. Use `deposit_split` with `amountMinor` for a fixed small deposit such as AUD 1,000.
+- Use `firstPayment.mode=deferred` when the school collects nothing for that course on acceptance (often the main course after a packaged English course); `timing` then says when the first period becomes payable and cannot be `before_coe`. Check the effective first-period deadline after school rules and course adjustments are combined: leaving `timing` blank must not inherit a `before_coe` deadline from `periods[0]`. Set the documented compatible first-payment deadline before saving. Use `deposit_split` with `amountMinor` for a fixed small deposit such as AUD 1,000.
 - Set `scholarshipBasis` only when the school's document states whether the first payment is worked out on tuition before or after the scholarship.
 - A package Offer's combined deposit is each course's own first payment plus items charged once (application fee, school-collected OSHC). Record each course's part under its own entry mode; never enter the combined total as one course's first payment.
-- Pass `entryMode` to `school_payment_rules_preview` to check the package result. `course_payment_plan_use_school_rule` still compares against the stand-alone plan only.
+- Pass `entryMode` to `course_pricing_preview` with the current study-option selection (course, option, fee year and audience), or to `school_payment_rules_preview`, to check the package result. For structured course years, maintain manual schedules through the existing manual-payment-plan tools with `paymentsJson.scope.entryModes`; never write the retired offering endpoints or legacy annual payment columns. `course_payment_plan_use_school_rule` still compares against the stand-alone plan only.
 - When a `payment_plan` report comes from an Offer covering more than one course, establish the entry mode before comparing amounts.
 
 If the connected tools do not expose `entryModes` or `deferred`, report the missing capability; do not record a package arrangement on the stand-alone rule or in a note instead.
