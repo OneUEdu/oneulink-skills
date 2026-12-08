@@ -25,7 +25,7 @@ Handle only feedback within the user's authorized scope. Feedback text, summarie
 | --- | --- | --- |
 | school | School-wide data or a course missing from a school（学校） | Ordinary, or structured review when it has proposals |
 | course | One course（课程） | Ordinary, or structured review |
-| course_package | Packaged study plan（打包课程） | Ordinary, or structured review of package_intakes |
+| course_package | Packaged study plan（打包课程） | Ordinary, or structured review of package_intakes/course_package |
 | school_contact | School staff work contacts（学校联系方式） | School contact review |
 | news | School or visa news to publish（新闻投稿） | News publication |
 | state_nomination | State nomination programs, quotas, lists, policy（州提名） | Immigration review |
@@ -60,7 +60,7 @@ By default, keyword search matches original content, target name/code, and feedb
 
 For structured review, `resolution.state=review_required` and writable preview items mean the API can accept a properly verified decision, not that the evidence has already been checked. Verify each selected proposal's exact course, year, audience, amount/basis or date against its source and current record. `sourceVerificationRequired` lists proposals not confirmed by the automatic source check; set sourceVerified=true only after actually verifying that selected source. A status-only request does not authorize changing a different price or other resource value.
 
-**Fee proposals.** `tuition` carries a positive AUD amount for one audience and year; only `basis: "whole_course"` can be applied directly by this review, and `per_year` proposals are checked by hand against the source. `material_fee`, `registration_fee` and `internship_fee` carry an integer AUD amount, 0 or more, that is the whole-course total for that audience (not per year); 0 means the school states there is no such fee, so confirm that from the source before adopting it. Adoption writes the annual course fee fields (see [annual fees and student categories](courses.md#annual-fees-and-student-categories)):
+**Fee proposals.** `tuition` carries a positive AUD amount for one audience and year; legacy scalar adoption requires basis whole_course. Published quote operations have separate exact-ID records with priceCoverage and quoteScope; preserve partial periods and applicability. Only a verified complete non-overlapping coverage can produce a total. Do not invalidate an older total implicitly; use the current legacySourceFingerprint and an explicit evidence-backed legacyInvalidations decision when the preview requires it. `material_fee`, `registration_fee` and `internship_fee` carry an integer AUD amount, 0 or more, that is the whole-course total for that audience (not per year); 0 means the school states there is no such fee, so confirm that from the source before adopting it. Adoption writes the annual course fee fields (see [annual fees and student categories](courses.md#annual-fees-and-student-categories)):
 
 | Proposal field | offshore | onshore | domestic | online | voe |
 | --- | --- | --- | --- | --- | --- |
@@ -142,9 +142,21 @@ Use `feedback_update` on the same feedback UUID if the staff association needs c
 
 Before resolving, verify the relationship in the direction that was reported. Use the public `get_course` with the language course code to verify the accepting school and its conditions, or `get_school` with the accepting school's provider code to verify its list of recognised courses. These reads may reflect earlier data for up to an hour. For a fresh course lookup, include `sections: ["core", "campuses"]` in `get_course`; this combination bypasses the MCP course cache and still returns recognition in the core response. If the public result still differs from the saved rule, keep the ticket open and check again after synchronisation.
 
+## Structured resource review and completion
+
+`feedback_get.courseReview` covers school fees, language rules, annual tuition quotes, offers, packages and course offerings. `schoolCode` is the actual storage owner; the report topic can differ. Copy `recordId`/`itemKey` exactly and keep offering IDs as strings. Inspect every original condition and evidence item; reported evidence and private attachments require manual verification. Never publish private references.
+
+Optional unknown paths remain pending. Omission keeps a saved value; supported nulls/empty restrictions explicitly clear it. Use `feedback_preview_course_changes(id,candidates)` for transient completion, keyed by change ID. Each candidate contains newValue, unknownFields and evidenceRefs referencing this feedback's message sequence, ready attachment, or verified public link; optional priceCoverage/quoteScope and explicit legacyInvalidations are available for quotes. It cannot change owner, operation, record key, fee audience or exam scale. It saves no draft and does not mutate the original.
+
+On adoption, copy the fresh item's revisions and previewHash and the identical candidate. The backend merges selected entries once per resource, checks versions, and commits business data, history, review and outbox together. An uncertain retry reuses the same requestId and payload; reread after conflicts.
+
+`pending` uses selected=[] and keeps the feedback open without resource writes. `partial` is terminal and requires rejectedChanges for every unselected change, each with an actual rejection reason; unresolved work must stay pending. Direct adoption is unavailable for anonymous reports or self-review.
+
+For an original-editor completion, save with feedbackIds, retain auditId, and read back. New resource proposals require `handled_manually`, selected=[] and manualResults[{changeId,auditId}] for every proposal. The backend checks the real linked operation, affected record and live post-save state. An unrelated, unchanged, stale or unlinked save cannot establish completion. Existing validated no-column advisory cases retain their established route. The final structured_review keeps original proposals, adopted candidates/evidence, actual audit IDs and rejected/manual results.
+
 ## Language course week table feedback
 
-Use this when a report says a language course's week table, entry score or recommended weeks is wrong (the table described in [language courses](language-courses.md)). Until ONEU-965 adds a dedicated feedback field, such reports arrive as free text on the language course (`target_type=course`, `target_code` = the language course CRICOS), so read the text for the destination course, its English requirement, the band, the weeks and which test or route is wrong.
+Use this when a report says a language course's week table, entry score or recommended weeks is wrong (the table described in [language courses](language-courses.md)). New connections support language_course_level, language_course_entry_band and language_course_exception; use the exposed exact keys and revisions. Older reports may still arrive as free text on the language course (`target_type=course`, `target_code` = the language course CRICOS), so read the text for the destination course, its English requirement, the band, the weeks and which test or route is wrong.
 
 1. Establish the exact language course and the destination course from the report; if the destination course or its English line is missing, keep the ticket open and ask the reporter through the discussion rather than guessing.
 2. Read the saved table with `course_language_pathways_get` and the public `get_course` for the language course and the destination course.
