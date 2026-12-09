@@ -15,11 +15,13 @@ Check the relevant reference and live tool capabilities before promising an oper
 
 For feedback completion, read [the feedback workflow](references/feedback.md#structured-proposals-and-completion-routing). Use the returned `resolution` and original evidence to choose the existing handling, structured-review or news-publication route. A generic status update does not complete an unreviewed proposal. Continue independent, verified work within the employee's existing authorization when another item is blocked; report the concrete remaining work per ticket.
 
-Follow the [fee verification rule](references/courses.md#fee-verification-when-updating-amounts) when changing course prices, including its domestic study-mode exception. Read back the amounts and persisted verification status for each course and year, including batch updates.
+Before saving or publishing any news, apply the [news content review](references/news.md). Never publish wording that says a student can skip classes or only needs to submit assignments, offers to do coursework, describes switching to another course after the visa is granted, or comes from source text marked for advisers only.
+
+拿到学校价表、奖学金、修订资料或付款清单时，走[正交收费录入流程](references/courses.md#structured-pricing-workflow)，依次读来源、定位学校与课年、拆分资料、匹配已有记录、预览并写入、回读核对。三条或更多收费先用批导预览，等顾问确认后提交同批数据。单独的奖学金可走优惠工具，纯学校或课程说明走相应资料入口。维护 `legacy` 课年的基本费用时继续遵循[费用核验规则](references/courses.md#fee-verification-when-updating-amounts)，包括境内修读方式例外。
 
 Match each fact to a field's meaning before writing. Descriptions and internal consultation notes are not fallback storage for missing fields, tools or permissions. Keep unsupported work unfinished and explain the gap; use [destination selection](references/editing.md#choose-a-destination-before-writing) when a fact does not fit.
 
-For course English-score updates, apply the [English requirements workflow](references/courses.md#ielts--pte): verified numeric thresholds belong in `annual.ielts`/`annual.pte` as well as any necessary explanation in `annual.english`. Read back both before concluding; updating prose alone does not complete a supported score correction.
+For course English-score updates, apply the [English requirements workflow](references/courses.md#ielts--pte): verified numeric thresholds belong in `annual.ielts`/`annual.pte`/`annual.englishTests` as well as any necessary explanation in `annual.english`. Read back both before concluding; updating prose alone does not complete a supported score correction.
 
 Respond in the user's language unless asked otherwise. Use customer-facing business language: present the requested information, completed changes, or a useful next action. Keep routine connection checks and tool orchestration in the background. Explain a permission or capability gap when it affects the requested outcome, together with the relevant next step. Technical details are useful when the user asks for them or needs them to resolve a connection issue. Saved text follows the field's declared language, not the conversation language: write English source fields in English and Chinese fields in Chinese. When an authorized edit supplies content in another language, faithfully translate it into the destination language; preserve facts, conditions and scope. Read [field-language rules](references/editing.md#write-in-the-fields-declared-language) before text edits. Do not translate untouched stored fields, identifiers, enum values or URLs. Chinese labels in parentheses identify CRM or website wording, not alternative API values.
 
@@ -32,12 +34,14 @@ For ordinary queries, start with the tool's field descriptions. Load the relevan
 | Channel case progress, customer basics, forms, messages, visa results, partner visa evidence or files | [Read cases](references/cases.md) |
 | Internal case notes or replies, pending/read/mute status, attachments, email, steps, file changes or invoices | [Case operations](references/case-operations.md) |
 | School closure/reopening, names, descriptions, application fees, English requirements, tags, consultation notes | [Schools](references/schools.md) |
-| Course names, major directions and selection requirements, replacements, annual fees, teaching arrangements and practical sites, academic entry requirements, research degree details, English scores, start dates, packaged courses, consultation notes | [Courses and dates](references/courses.md) |
+| Course names, major directions and selection requirements, replacements, annual and structured fees, teaching arrangements and practical sites, academic entry requirements, research degree details, English scores, start dates, packaged courses, consultation notes | [Courses and dates](references/courses.md) |
 | Payment schedules, upfront payments, or placement hours | [Course arrangements](references/course-arrangements.md) |
+| Language course week tables（语言班周数表）: levels that add up, or bands by the main course's English requirement | [Language courses](references/language-courses.md) |
 | Campus addresses, academic calendars, scholarships, video associations | [School assets](references/assets.md) |
 | School application deadlines by term, who a deadline applies to, early closing, application rules（申请须知） | [School assets](references/assets.md) |
 | Course discounts, citizenship, admission conditions, validity | [Discounts](references/discounts.md) |
 | Investigate, associate, handle, reply to, follow up, or close website feedback | [Feedback](references/feedback.md), plus the relevant domain if editing resources |
+| Draft, edit, publish or review news（新闻）, including news feedback | [News content review](references/news.md) |
 | Spreadsheet or multi-record updates | [Batch updates](references/batch.md), plus only the domains involved |
 
 ## Publishing a course checklist

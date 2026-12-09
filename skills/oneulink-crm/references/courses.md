@@ -2,7 +2,7 @@
 
 ## Names and annual records
 
-Use courses_list to locate a school's courses. Its year parameter validates the operating year; it does not filter the list by that year's fees or enrollment closure. course_get supplies the selected year's current values. The year must match both the user's evidence and crm_context.years; do not default to the current year. The year is the commencement year the annual record applies to: when a price list is split by start date, each start date's fees belong to that date's year. When a price list covers only part of a year (for example intakes up to 30 June 2027), no field stores the cutoff. Save the fees for that year, state the cutoff in the edit reason and report it as an open item; do not put it in courseInformation or consultationNote.
+Use courses_list to locate a school's courses. Its year parameter validates the operating year; it does not filter the list by that year's fees or enrollment closure. course_get supplies the selected year's current values. The year must match both the user's evidence and crm_context.years; do not default to the current year. The year is the commencement year the annual record applies to: when a price list is split by start date, each start date's fees belong to that date's year. When a legacy price list covers only part of a year, the annual scalar has no cutoff field. Record the limitation in the edit reason and report what remains unrepresented. For a structured fee use the applicable date fields on the fee record.
 
 | shared field | Meaning |
 | --- | --- |
@@ -13,6 +13,8 @@ Use courses_list to locate a school's courses. Its year parameter validates the 
 shared and annual have independent revisions. Send only the revisions for modified groups. A shared-name change still requires an allowed year, but does not change that year's fees.
 
 ## Annual fees and student categories
+
+For both `offeringMode=legacy` and `offeringMode=structured`, use `course_update` to maintain the course year's baseline tuition and duration. Use the baseline tuition or duration when the applicable scoped records do not supply it for the requested audience, campus, year level or other dimension. 分档收费和方案年度规格按[正交收费录入流程](#structured-pricing-workflow)维护。人工付款使用正交付款清单，旧年度 `*PaymentPlan` 字段仅用于 `legacy` 课年。
 
 All amounts below are non-negative integers in AUD; durations are non-negative whole weeks. null clears a recorded value; 0 is valid. The website may fall back to another fee category. An empty value or 0 does not guarantee an empty or free public quote; do not treat a fallback display as the selected year's recorded data.
 
@@ -36,7 +38,7 @@ The website displays VOE as a separate fee category labeled “VOE 课程”. Co
 
 Each group is stored independently, without automatic propagation or conversion. An onshore international student is not a domestic student; “onshore” alone does not justify writing domestic fields. Changing tuition does not automatically adjust duration or registration/material/internship fees. The Agent must explicitly save fee verification as described below; the backend does not infer it from an amount change.
 
-For durations of at least 52 weeks, the public detail summary shows a rounded per-academic-year amount calculated as `total tuition / (weeks / 52)`; shorter courses show the total. The course list also lets visitors switch between total and per-academic-year amounts. Do not write a displayed annual amount back as CRM total tuition. The primary display follows the visitor's onshore/offshore selection, preferring the corresponding category before falling back to other groups with data.
+Save the school's whole-course baseline tuition in the annual total fields. Record an annual charge only when the evidence gives one, using the structured fee billing unit that matches its coverage. For school courses (K–12), `cricos_registered_average` is a reference for the applicable registered tuition and duration when no applicable school quote takes precedence. Use the value and basis returned by the API. A search value marked `annualized_from_total` is a calculated budget figure. Keep both figures separate from confirmed school charges, and never calculate or save an annual charge from a course total and duration. The primary display prefers the visitor's onshore or offshore category before falling back to other groups with data.
 
 For a supplied weekly rate, establish the category, billable weeks, and whether multiplying a constant weekly rate is appropriate. Do not enter a weekly rate as total tuition or infer duration from the course name. Fractional durations are unsupported; do not round them yourself.
 
@@ -44,15 +46,34 @@ Material fees in every group are the whole-course total, not a yearly amount. Wh
 
 ## Fee verification when updating amounts
 
-For ordinary annual fee amount updates, include `annual.isAccurateFee: true` in the same `course_update` patch as the changed amounts for that course and year. This covers tuition, registration, materials and internship fees, including zero. If the user requests an estimated or unset status, use false or null as requested. When recording domestic tuition by study mode, including a corresponding correction to the campus amount, preserve the existing course-year flag unless the full annual record is being verified.
+For ordinary `legacy` annual fee amount updates, include `annual.isAccurateFee: true` in the same `course_update` patch as the changed amounts for that course and year. This covers tuition, registration, materials and internship fees, including zero. If the user requests an estimated or unset status, use false or null as requested. When recording domestic tuition by study mode, including a corresponding correction to the campus amount, preserve the existing course-year flag unless the full annual record is being verified.
 
 Read back the saved amounts and `annual.isAccurateFee` with `course_get`. The completion summary must state the course, year, changed amounts and persisted precise/verified status, including any explicitly requested exception or failed verification-flag save. Do not report “verified” from the submitted patch alone. Apply the same rule to each fee-changing batch row and its result summary.
 
 `isAccurateFee` is one course-year flag, not a separate flag for each fee category. A change only to duration, display mode or descriptive text does not invoke this default. Standalone discounts and packaged-course tools have their own contracts and do not expose this flag; do not invent a patch field or change an unrelated annual course record. Explain any verification status that the available tool cannot persist. The default does not permit guessing missing amounts, categories or years, or claiming that an official source was checked when it was not.
 
+## Structured pricing workflow
+
+1. **读来源。** 从学校官网或价目表核对费用项目、金额、计费单位、封顶、适用学生、生效期和币种。只把确定可公开的证据设为 `public`，其他来源用 `internal_only`。B2B 代理返佣不进入收费、优惠、备注或译文。
+2. **定位学校、课程及年度。** 用查询结果确认学校、课程代码和实际适用的开课年度。通过 `course_get` 读取课年 `offeringMode` 与基本学费，按实际需要读取方案、收费、优惠或人工付款集合。核对受众、校区、年级、入学季和项目。Reception 传年级 `0`。学校级优惠按来源限定对象，课程未限定时不填课程代码。
+3. **拆分资料。**
+
+   | 资料 | 写入位置 |
+   | --- | --- |
+   | 一张价表含基本学费、材料费和兄弟姐妹优惠 | 以 `course_update` 保持确认的课年基本学费。分档或有独立计费规则的学费、材料费写收费行，兄弟姐妹优惠写优惠记录。金额、单位、封顶和适用范围分别保留。尚不能自动判定的条件如 `sibling_rank` 放在 `scopeAttrs`，标明需向学校核对。 |
+   | 新校首次只录一项奖学金 | 读取 `scholarship_benefits_list` 后直接以 `scholarship_benefit_save` 录入。需要建方案或收费时另有明确的业务事实和授权。 |
+   | 同一来源发布修订价表 | 核对原记录并沿用同一 `sourceKey`、`lineKey`，列出新增、覆盖和待核差异。重复提交修订更新同一条记录。 |
+   | 只改中小学实际开放的入学年级 | 先用 `study_options_get` 读取指定年度的现值与 `revision`，再通过 `study_option_year_upsert` 更新 `patch.extraAttrs.open_entry_years`。按[开放年级录入约定](orthogonal-pricing.md#中小学开放入学年级)保留该年度的其他扩展属性。 |
+   | 一次录入三条或更多收费 | 使用 `fee_records_bulk_import`。先预览，将校验结果和实际待写对象交给顾问，再按第 5 步完成。 |
+   | 纯学校或课程说明，例如校服由学生自行购买 | 根据适用范围更新已有学校档案或课程说明，保留其他有效内容。当前入口缺匹配字段或权限时说明未完成项。 |
+
+4. **匹配已有记录。** 方案按 `optionCode`，共享信息用 `study_option_save`，年度规格用 `study_option_year_upsert`。收费、优惠、人工付款按 `sourceKey + lineKey` 匹配，并使用各集合最新 `revision`。付款清单经 `manual_payment_plans_list` 读取、`manual_payment_plan_save` 保存。跟随[字段和金额约定](orthogonal-pricing.md)，只提交有依据的变更。
+5. **预览并写入。** 三条或更多收费，或收费与年度规格联动时，调用 `fee_records_bulk_import(dryRun: true)`，按预览返回的 `resource.summary.downgradeReasons` 告知顾问哪些是仅展示、原因是什么，并列出本次真正待写的对象。顾问确认前不正式写入。确认后使用 `dryRun: false`，原样传回 `previewDigest`、同一批 `patch.records` 和如有的完整 `patch.studyOptionYear`。任何待写字段或相关版本变化时重新预览并确认，包括只修改年度的 `patch`。正式批导必须传 `idempotencyKey`。重试同一次提交时复用该操作键与原请求。少量独立收费可在已有授权下用 `fee_record_save`。正交记录删除由顾问在 Web CRM 操作。
+6. **回读核对。** 使用对应列表回读变更记录。课程相关变更用 `course_pricing_preview` 查询同课年、同受众和适用范围，核对实际报价、基线回退和付款条件。可读取官网时核对三语与 `publicItems` 展示，依据回读结果报告已保存项和待核项。
+
 ## Payment plans and upfront payments
 
-Use the [payment plan guidance](course-arrangements.md#optional-payment-plans) when the current tool exposes annual payment plans. It covers amount units, whole-plan replacement, public wording, course-year grouping and upfront payments. Total tuition remains independent of the payment plan. For placement flags and hours, see [shared placement fields](course-arrangements.md#existing-shared-placement-fields).
+For a structured course year, follow the [structured pricing workflow](#structured-pricing-workflow). For a legacy course year, use the [payment plan guidance](course-arrangements.md#optional-payment-plans) when the current tool exposes annual payment plans. It covers amount units, whole-plan replacement, public wording, course-year grouping and upfront payments. Total tuition remains independent of the payment plan. For placement flags and hours, see [shared placement fields](course-arrangements.md#existing-shared-placement-fields).
 
 ## Annual flags and supporting information
 
@@ -65,10 +86,11 @@ Use the [payment plan guidance](course-arrangements.md#optional-payment-plans) w
 | courseInformation | Annual public course description（课程简介）, **English source text; write in English**: course overview, teaching content or learning outcomes, supporting existing rich-text HTML. Not fallback storage for unmapped locations, fees or feedback. Preserve unrelated existing content and images; see [destination selection](editing.md#choose-a-destination-before-writing). |
 | courseUrl | Annual course source URL（课程来源网址）. The backend requires a valid http/https URL. |
 | academicEntryRequirements | Annual academic entry requirements（学术入学要求）, **English source text; write in English**, plain text with line breaks, maximum 100,000 characters. Course-specific academic eligibility and selection conditions; follow the classification below. Omission preserves; null or whitespace clears. Does not change English requirements, fees or other years. |
-| english | Annual English requirements note（英语要求说明）, **English source text; write in English**, plain text. Preserve applicability, exemptions and alternatives here. Verified IELTS/PTE thresholds also require the corresponding structured scores; this note does not populate them. |
+| english | Annual English requirements note（英语要求说明）, **English source text; write in English**, plain text. Preserve applicability, exemptions and alternatives here. Verified thresholds for IELTS, PTE and the tests under `englishTests` also require the corresponding structured scores; this note does not populate them. Tests without a structured field stay here. |
 | researchDegree | Annual structured research-degree details（研究学位资料）for doctoral and research master's courses, **English source text; write in English**. Whole-field replacement; see [research degree details](#research-degree-details). |
 | intakes | Deprecated intake note（旧入学说明）retained for historical readback only. No daily web editor or MCP write field; never reuse it for academic conditions. Actual dates use the existing structured date tools. Do not rewrite or migrate old content automatically. |
 | ielts / pte | Annual entry-score requirements; see below. |
+| englishTests | Annual scores for other supported tests and test-result validity; see [other tests](#other-tests-englishtests). |
 
 All four boolean flags accept null to unset them; null is distinct from false. Text and URL fields can be cleared with null. The API saves submitted fields. When a year has no recorded row, GET returns null; an edit may populate that annual record, but must not automatically copy the previous year.
 
@@ -161,9 +183,44 @@ Objects merge individual components. To change only the overall requirement, sen
 
 After saving, call `course_get` for the same school, course and year and compare the note and every supported score with the verified source, including already-correct values. If a required value is missing, stale or unsaved, the score update remains unfinished. When handling feedback, do not resolve/close it merely because the note saved; record the gap and retain pending/in_progress until the necessary correction is verified.
 
+### Other tests (englishTests)
+
+`annual.englishTests` holds the other structured tests for the same year. The workflow above applies unchanged: map each verified threshold to its key, keep scope, conditions, exemptions and alternatives in `english`, submit both in the same patch, and read back.
+
+| Key | Test | Scores |
+| --- | --- | --- |
+| toeflIbt | TOEFL iBT, 0–120 scale | Overall 0–120, components 0–30, integers |
+| toeflIbtBand | TOEFL iBT, 1–6 scale | 1–6 in 0.5 increments |
+| cambridge | Cambridge English Scale (C1 Advanced / C2 Proficiency) | 142–210 integers; optional `useOfEnglish` |
+| duolingo | Duolingo English Test | 10–160 in increments of 5 |
+| languagecertAcademic | LanguageCert Academic | 0–100 integers |
+| met | Michigan English Test (MET) | 0–80 integers |
+
+Components use listen/speak/read/write/overall as above. Record the overall the institution states; do not calculate it from components, even for MET, whose official overall is the section average. Keep the two TOEFL scales apart and never convert between tests.
+
+Only LanguageCert Academic belongs in `languagecertAcademic`. Other LanguageCert products (for example International ESOL) and other Michigan tests (MET Go!, ECCE, ECPE) stay in `english`, as do tests with no field such as OET or CELPIP. When the source says only “LanguageCert” and the course/page does not establish the Academic test, keep it in `english`.
+
+`validity` records how recent results must be: `{"months": 1–60, "before": "commencement" | "application" | "admission"}`. Both values are required, and the object is replaced whole; null clears it. Choose `admission` for “before admission” or “prior to admission”. Do not leave a stated validity period only in `english`.
+
+Tests merge per component like IELTS/PTE; a test set to null clears that test. Patch illustration, not evidence about any real course:
+
+```json
+{
+  "annual": {
+    "english": "Applicants who completed two years of study in English may be exempt.",
+    "englishTests": {
+      "toeflIbt": {"overall": 79},
+      "languagecertAcademic": {"overall": 61},
+      "met": {"overall": 53},
+      "validity": {"months": 24, "before": "commencement"}
+    }
+  }
+}
+```
+
 ## Cross-year start dates
 
-course_dates_get and course_dates_update are separate from annual course_get/course_update records. manualDates includes manually recorded dates and the teachingStart of associated school intakes. selectedImportantTimeIds contains current associations; availableImportantTimes contains selectable intakes. officialDates/officialIntakes are read-only. manualDates are course commencement dates, not orientation, census or application deadlines. The fees for each date come from the course_update annual record of that date's year.
+course_dates_get and course_dates_update are separate from annual course_get/course_update records. manualDates includes manually recorded dates and the teachingStart of associated school intakes. selectedImportantTimeIds contains current associations; availableImportantTimes contains selectable intakes. officialDates/officialIntakes are read-only. manualDates are course commencement dates, not orientation, census or application deadlines. Use the commencement date to choose the course year. Read legacy fees with `course_get`, and structured fee records or quotes with `fee_records_list` or `course_pricing_preview`.
 
 An update replaces both complete arrays, which must be submitted together. Preserve dates and associations not requested for removal. Include an intake's teachingStart when selecting it; remove that day's associations when removing the date. Multiple intakes can share a date: distinguish them by existing IDs, never guessed IDs. Two empty arrays clear only manual records and associations; they do not close enrollment.
 
@@ -177,7 +234,7 @@ Example: “Close enrollment next year” changes isClose for the established ye
 
 VOE commonly means Verification of Enrolment（在读/注册证明）. The [PIA glossary](https://pia.edu.au/about-us/resources-support/glossary/) gives this expansion; [PAX admission information](https://www.pax.edu.au/future-students/) describes a process issuing VOE after acceptance for international students on non-student visas. These are institutional examples, not universal visa-eligibility rules.
 
-In this system, VOE is a separate international-student fee group: voeTuitionFee is that category's total course tuition, voeLength is duration in weeks, and voeMaterialFee is the materials fee. It is neither online study nor an administrative fee for issuing a VOE document. Do not enter a separately quoted document-issuance fee as voeTuitionFee. Use an institution's explicit VOE-category quote; do not classify automatically from a visa name or the word “online”.
+In legacy records, VOE is a separate international-student fee group: voeTuitionFee is that category's total course tuition, voeLength is duration in weeks, and voeMaterialFee is the materials fee. It is neither online study nor an administrative fee for issuing a VOE document. Do not enter a separately quoted document-issuance fee as voeTuitionFee. Use an institution's explicit VOE-category quote; do not classify automatically from a visa name or the word “online”.
 
 The following price behavior is established by source code; do not ask the user whether the system deducts these amounts automatically:
 
