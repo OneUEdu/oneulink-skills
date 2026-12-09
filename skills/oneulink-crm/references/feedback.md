@@ -165,7 +165,7 @@ Reports about a school's application deadline, who it applies to, early closing 
 
 Reports that a school's application fee or its payment time is wrong arrive as school text feedback; the public tool has no dedicated timing field. Verify against the school's official fee schedule, application page or a current offer letter: the amount, any separate amount for applicants in Australia, and whether it is paid at lodgement before an offer or on accepting the offer with the first tuition payment. An agent's or another student's figure does not replace the school's own source.
 
-Correct the school record with `school_update` as described in [application fee timing](schools.md#application-fee-timing): `applicationFee`, `onshoreApplicationFee` when the school quotes one, and `applicationFeeTiming` (`at_application` or `on_acceptance`). An amount greater than 0 needs a timing in the same save. A school-wide application fee is not a course `registration_fee`. Save with feedbackIds and a reason that names the source page. Resolve only after `school_get` shows the corrected amount and timing; when the source does not establish the timing, ask the reporter or keep the feedback open instead of guessing.
+Use `school_update` to correct the school-wide fee fields under [application fee timing](schools.md#application-fee-timing). Setting either amount above 0 requires a verified timing in the existing record or in the same save. Use the applicable course fee record for a course-specific `registration_fee`. Save with `feedbackIds` and a reason that names the source page. Resolve after `school_get` shows the corrected amounts and timing. If the source leaves the timing unclear, ask the reporter or keep the feedback open.
 
 ## Government school program feedback
 
