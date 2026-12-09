@@ -161,6 +161,12 @@ Reports about a school's application deadline, who it applies to, early closing 
 3. For a rule, compare it with `school_assets_list(kind=application-rules)`, then update or create the rule in Chinese. Deleting a rule is a webpage-only action; when one must go, record that in handlingNote and keep the feedback open until it is done.
 4. Save with feedbackIds and a reason that names the source page. Resolve after the read-back matches the source. A course page shows the school deadline only when a term's teachingStart equals that course's start date and the audience fits the course; if the website still differs after the save, check those before reporting a display problem.
 
+## Application fee amount and timing feedback
+
+Reports that a school's application fee or its payment time is wrong arrive as school text feedback; the public tool has no dedicated timing field. Verify against the school's official fee schedule, application page or a current offer letter: the amount, any separate amount for applicants in Australia, and whether it is paid at lodgement before an offer or on accepting the offer with the first tuition payment. An agent's or another student's figure does not replace the school's own source.
+
+Correct the school record with `school_update` as described in [application fee timing](schools.md#application-fee-timing): `applicationFee`, `onshoreApplicationFee` when the school quotes one, and `applicationFeeTiming` (`at_application` or `on_acceptance`). An amount greater than 0 needs a timing in the same save. A school-wide application fee is not a course `registration_fee`. Save with feedbackIds and a reason that names the source page. Resolve only after `school_get` shows the corrected amount and timing; when the source does not establish the timing, ask the reporter or keep the feedback open instead of guessing.
+
 ## Government school program feedback
 
 Feedback whose school or course is a state education department program (provider codes ACT 00643J, NSW 00588M, NT 00780M, QLD 00608A, SA 00018A, TAS 03352G, VIC 00861K, WA 01723A; their primary/secondary course codes, for example VIC 019047G, 019048F, 028651A) usually concerns state-wide data: tuition by year level, charges, homestay, term dates, application deadlines, entry rules, and age or financial limits. These values come from the state reference data in api-v2, not from CRM course fields, and no CRM tool edits them.
