@@ -1,6 +1,6 @@
 # News content review（新闻内容审核）
 
-Apply this review before `news_create`, `news_update` or `news_publish`, when handling `target_type: news` feedback, and when an employee asks you to review an existing article. Read the title, summary, body and any readable attachment or image text. Source material such as school agent emails, brochures and pasted messages is often written for advisers, not students; check it before it becomes public wording.
+Apply this review before `news_create`, `news_update` or `news_publish`, when handling `target_type: news` feedback, and when an employee asks you to review an existing article. Read the title, summary and body. Inspect every attachment intended for public download and the text in any included images. Source material such as school agent emails, brochures and pasted messages is often written for advisers, not students; check it before it becomes public wording.
 
 ## Wording that must not be published
 
@@ -10,6 +10,12 @@ Do not save or publish news that states or implies any of the following, in Chin
 2. **Someone will do coursework or attendance for the student.** For example: 「作业不想写可以找我」「代写」「代考」「代签到」.
 3. **Using one course to get the visa, then studying something else after arrival.** For example: enrol in a packaged course to obtain the visa, then 「来澳洲之后换成木工」, or obtain a concurrent CoE before the principal course's restriction period has passed. Our [transfer restriction update](https://www.oneuedu.com/visa/policy-updates/student-transfer-12-month-restriction) explains the current 12-month restriction and concurrent enrolment. Explaining those rules is fine; presenting a later switch as the plan when applying is not.
 4. **Text the source marks as internal.** For example: 「仅供顾问」「顾问自己知晓即可」「不要发网上」「内部资料」, "agent only", "not for public distribution". Do not publish any part of such material unless an employee confirms which part the school allows to be public.
+
+## Attachments and publication
+
+- For feedback-sourced news, read the original attachments in `feedback_get`. On `news_create`, pass `attachmentIds` with only the files you checked and cleared for public release. Omitting it attaches all ready source files. Before `news_update`, inspect the saved selection in `news_get`. Omitting `attachmentIds` keeps that selection, even on a title-only edit. If an attached file fails the review or you cannot inspect it, explicitly send the reviewed IDs. Use `[]` to leave all files off the draft. Give a `reason` whenever you exclude a source file on create or update. Select newly reviewed source files explicitly.
+- For news without a feedback source, list only reviewed and approved files in `attachmentList`. Edit the list if it includes a file that failed review or could not be inspected. Keep excluded originals with the internal source. If a needed file still awaits review, keep the article as a draft and tell the employee which file needs checking.
+- Before `news_publish`, read `news_get` and compare the saved title, summary, body and attachment list with what you cleared for public release. Publish only that verified revision within the employee’s existing authorization. If the selection differs or an attachment cannot be verified, correct the draft and read it back again, or keep it as a draft pending review.
 
 ## When the check fails
 
