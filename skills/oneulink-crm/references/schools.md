@@ -14,11 +14,18 @@ Locate with schools_list, read with school_get, and edit with school_update. sch
 | englishEntryRequirements | School English entry requirements（英语入学要求）. Supports the existing rich-text HTML format; independent of annual course English notes and scores. |
 | applicationFee | School application fee（申请费（AUD））, a non-negative integer in AUD. Distinct from a course registration fee（注册费）. 0 explicitly means zero; null means unset. |
 | onshoreApplicationFee | Onshore application fee（境内申请费（AUD）），optional non-negative integer. null = applicants in Australia pay `applicationFee` (the default; most schools). Set it only when the institution's own evidence quotes a different amount for applicants in Australia, for example offshore A$500 / onshore A$280: save applicationFee=500 and onshoreApplicationFee=280. Setting null restores "same as applicationFee"; do not copy applicationFee into it. isReductionApplicationFee waives both. |
+| applicationFeeTiming | When this school-wide fee is paid（申请费缴纳时间）. `at_application` means it is paid when lodging the application before an offer. `on_acceptance` means it is paid when accepting the offer with the first tuition payment. `null` means the timing is not recorded. A save that sets either application fee amount above 0 requires a recorded timing. Use the timing given in the fee schedule or offer letter. See [application fee timing](#application-fee-timing). |
 | isReductionApplicationFee | Application fee waiver（减免申请费）: true=waived, false=not waived, null=unset. CRM does not change the recorded fee or conditions. The public school application card, course application steps, and promotional course quotes display 0 when waived; do not overwrite the recorded original fee with 0 merely because of that display. |
 | reductionApplicationFeeConditions | Application fee waiver conditions（减免条件）, an independent plain-text field. Setting/clearing it does not toggle the waiver. The public website does not return these conditions when the waiver is off. |
 | tags | Complete list of Chinese tags（学校标签）; see below. |
 
 logo and rawApplicationFee may appear in details but are not writable through this MCP. Do not copy the raw application fee or other display values into applicationFee unless explicitly requested.
+
+## Application fee timing
+
+Before writing `applicationFee` or `onshoreApplicationFee`, open the school's official fee schedule, application page or a current offer letter. Use the stated payment time for this fee, even if the school calls it an enrolment or administration fee. If the source leaves the timing unclear, leave the amount unchanged and record what is missing.
+
+Read `school_get` and its revision. When setting either amount above 0, keep the existing timing if it is verified and still applies, or send the verified timing with the new amount in `school_update`. Send `applicationFeeTiming: null` only when both resulting amounts are zero or null. For a school that already has a positive fee and no timing, unrelated edits can still be saved. Read back both amounts and the timing after saving.
 
 ## School closure and reopening
 
