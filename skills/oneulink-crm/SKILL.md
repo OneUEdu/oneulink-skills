@@ -32,7 +32,7 @@ For ordinary queries, start with the tool's field descriptions. Load the relevan
 | Task | Reference |
 | --- | --- |
 | Channel case progress, customer basics, forms, messages, visa results, partner visa evidence or files | [Read cases](references/cases.md) |
-| Internal case notes or replies, pending/read/mute status, attachments, email, steps, file changes or invoices | [Case operations](references/case-operations.md) |
+| Case notes or replies (visible to the agency), pending/read/mute status, attachments, email, steps, file changes or invoices | [Case operations](references/case-operations.md) |
 | School closure/reopening, names, descriptions, application fees, English requirements, tags, consultation notes | [Schools](references/schools.md) |
 | Course names, major directions and selection requirements, replacements, annual and structured fees, teaching arrangements and practical sites, academic entry requirements, research degree details, English scores, start dates, packaged courses, consultation notes | [Courses and dates](references/courses.md) |
 | Payment schedules, upfront payments, or placement hours | [Course arrangements](references/course-arrangements.md) |
