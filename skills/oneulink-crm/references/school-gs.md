@@ -51,10 +51,10 @@ Follow [case operations](case-operations.md) for approval and unknown outcomes. 
 Check each item and stage in `results`. An accepted confirmation may include unfinished work.
 
 - `saved` — read the GS item again and check changed values and unchanged siblings. Never repeat the write.
-- `read_pending` — the write succeeded. Only read back. For `changed`, distinguish the saved revision from later web edits and preserve the newer values.
+- `read_pending` — the write succeeded. Keep the original `preview_id`. Check for any pending actions that could resume. For an authorized retry call `case_action_confirm` with that same ID so CRM can finish checking the saved stage and record its draft receipt. A normal `case_read` cannot finish that check. For `changed`, distinguish the saved revision from later web edits and preserve the newer values.
 - `unknown` — stop writing. Use the original preview ID for an authorized retry. Check for other pending items before retrying because the same confirmation may resume them.
 - `pending` — not yet executed. Review the preceding interruption and recheck outstanding effects before resuming.
-- `blocked` — explain who can resolve the block without asking the employee to log in to Forms. After a conflict, expired preview, lock, reassignment or changed evidence, recheck authority and reread. Rebuild only the affected outstanding changes and seek fresh approval.
+- `blocked` — for `receipt_missing`, stop retrying the original confirmation. Reread the existing answers and preview only verified outstanding changes for fresh approval. For other errors, explain who can resolve the block without asking the employee to log in to Forms. After a conflict, expired preview, lock, reassignment or changed evidence, recheck authority and reread. Rebuild only the affected outstanding changes and seek fresh approval.
 
 ## Open the reviewed draft
 
