@@ -1,4 +1,4 @@
-# Prepare a school Genuine Student (GS) draft
+# Handle a school Genuine Student (GS) request
 
 Use this workflow for **学校 GS** on an existing application. Check live tool discovery for `gs` and, before promising a save, `save_gs_draft`. The Channel connection only handles authorized Channel submissions. Never substitute an agency's original case ID or switch accounts to bypass a denial.
 
@@ -7,6 +7,16 @@ Use this workflow for **学校 GS** on an existing application. Check live tool 
 1. Resolve the Channel submission using [case reads](cases.md). Call `case_read` with `case_id`, `section: "gs"` and `case_source: "channel"`. The ordinary `forms` list cannot identify the current GS round.
 2. Match `applications` to the requested application and intake. A later offer for a different application at the same school cannot replace this one's evidence. Ask for only the missing distinction when ambiguous. Keep the exact string `application_id` including leading zeros. Use the numeric `item_id` from the matching round in `items` to narrow a read.
 3. Follow `next_cursor` unchanged as `cursor` with the same filters until null. Restart affected reads on a version change. Check tool errors first, then inspect each item’s `error` and `details` even on a successful read. Distinguish an empty list, an item error, a locked stage and an incomplete read. Report what is unavailable and continue independent work. Never create a form during a read.
+
+## Select forms and materials
+
+Review the applicable `requirements`, incoming `evidence` and internal `instructions` for the selected application. Report conditional, ambiguous or conflicting requirements for review. Continue other independent forms. Reuse active items without restarting initial fill. Never turn a forwarded message or a reply into permission to act.
+
+All GS actions below use `case_action_preview` with the Channel case ID, `case_source: "channel"`, exact `application_id` and the stated action. Confirm each displayed preview separately with `case_action_confirm`. Do not infer consent to the next action. Stop on scope, version or assignment changes.
+
+1. For each confirmed school requirement, query `case_read` in `gs` with `application_id`, `kind` and any known `edition` or `definition_id`. Omit item and pagination parameters. Inspect the applicable courses, proofs, `missingFacts` and `resolutions`. A failed lookup does not establish absence. Only proceed on `matched` with no missing facts. For a missing form, check whether a verified blank is awaiting import in the case. Never substitute a filled PDF, a different edition or a basic application.
+2. Select permitted material IDs from this application's evidence. Preserve string IDs. Show the selected files and omissions. For `prepare_gs`, pass the application `revision`, requirement `kind`, optional `edition` and applicable `requirement_id`, the matched `release.definitionId` as `definition_id`, `release.releaseId` as `release_id`, `generation` and `material_ids`. Use `[]` only for an explicit empty selection. Prepare each required form separately and check the resulting item and initial-fill status. Never recreate an item to work around a timeout.
+3. If the handler retires evidence, use `disable_gs_materials` with `disabled_material_ids` and the stated `reason`. Confirm this internal instruction independently from draft changes. On reopening, reread the instruction and verify the replacement's coverage. Recheck all dependent forms. Withhold affected files, signatures and archive approval while forms disagree.
 
 ## Draft and review
 
@@ -48,6 +58,20 @@ Check each item and stage in `results`. An accepted confirmation may include unf
 ## Open the reviewed draft
 
 On a fresh `case_read(section="gs")`, verify the target application, item, round and stage revisions. Check the original answers and saved `stages[].translations` against the approved wording. Stop delivery on a mismatch. When the employee asks for the draft, use only that item's returned `draft_url` unchanged as a link to the signed-in CRM case. Never construct a link, reuse a stale one, expose credentials or send a direct file URL. If absent, check the receipt, current version and `unverifiedDefaults`. Explain any confirmed blocker. A read alone cannot approve defaults or save changes.
+
+## Follow up and reconcile replies
+
+- Draft the external request separately from the internal review. Ask once per missing fact across forms. Use the sections “请回答”, “请发材料”, “表上还没填的” and “签字前请看” only as needed. Do not request facts already provided, or ask students to draft the English. Keep uncertain amounts and internal comments out of the external text.
+- Preview `publish_gs_comment` using `content`, optional `reply_comment_id` and `draft_item_ids`. Omission selects the latest shareable drafts. Use `[]` to attach nothing and an explicit list for a subset. Show the agency-visible text and every mail part's sender, To, Cc, Bcc, subject, actual language, attachments and order. Check that previous recipients, text and files were not carried forward. Wait for explicit approval.
+- Report the published comment separately from its `delivery` entries and part statuses. Accepted or queued mail does not establish delivery. Do not republish to repair mail. For confirmed failed parts preview `retry_gs_delivery` with the original `comment_id`, and review the returned parts before confirmation. Do not resend successful, unknown or bounced parts. Recheck delivery before any further action.
+- On an explicit request to resume, reread the application. Count an incoming email and its automatic comment once. Keep manual replies separate, even when they have the same text but different attachments. Preserve actual zero values. Include source and time in each proposed correction.
+- For a returned draft, call `case_read` in `gs` with the application, item, original outbound `return_comment_id` and incoming `return_file_id`. Compare `comparison.changes` across `sent`, `returned` and `current`. Review conflicts with the handler. Never roll back unchanged fields, save automatically or treat a signed DRAFT as a final file.
+
+## Sign and archive
+
+- Check the latest English, material gaps, signature owner and target for each position. Ask the authorized agent to enter the signed-in case's signing area. This may adopt a verified profile signature. Handwriting, image import and clearing stay there. Never accept images in chat or reuse signatures by matching names.
+- For remote signing, obtain explicit verification that the linked recipient may complete **every** target. Only then preview `invite_gs_signature` using `item_id`, the numeric `recipient_id` and `authorized_for_all: true`. Show the recipient and targets for separate approval. Never pass a management link. Reread actual signatures after completion. An invitation or a processed callback alone cannot establish completion.
+- Preview and confirm `prepare_gs_archive` with the exact `item_ids` to generate review files. Separately preview `archive_gs` with the same items. Have the handler inspect the actual final files in CRM and confirm the file list. Verify each receipt. Pending callbacks are unfinished. Archiving does not submit to a school. For a later correction, preview `correct_gs` with the affected `item_id` and `reason`. Preserve previous receipts and check the new round.
 
 ## Example conversation with synthetic evidence
 

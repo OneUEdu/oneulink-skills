@@ -1,6 +1,6 @@
 ---
 name: oneulink-crm
-description: Work on OneULink CRM cases, school GS (Genuine Student) drafts, notes, documents, workflow changes, invoices and email with approval; find schools and courses, review major options, fees, intakes and entry requirements, edit permitted records and handle website feedback.
+description: Work on OneULink CRM cases, school GS (Genuine Student) preparation, follow-up and archiving, notes, documents, workflow changes, invoices and email with approval; find schools and courses, review major options, fees, intakes and entry requirements, edit permitted records and handle website feedback.
 ---
 
 Use the tools actually exposed by the `oneulink-crm` MCP connection; the host may prefix their names. The host manages connection setup and sign-in. Use the user's intended environment; the production endpoint is https://mcp.oneulink.com/mcp/channel. If disconnected or setting up a new client, read [connection setup](references/setup.md) and use the host's MCP configuration and login flow rather than reading token files or asking the user to paste tokens.
@@ -31,7 +31,7 @@ For ordinary queries, start with the tool's field descriptions. Load the relevan
 
 | Task | Reference |
 | --- | --- |
-| School GS (Genuine Student) questions, evidence, English drafting, preview, save and recovery | [Prepare school GS](references/school-gs.md) |
+| School GS (Genuine Student) requirements, evidence, English drafts, follow-up, signature invitations and archiving | [Prepare school GS](references/school-gs.md) |
 | Channel case progress, customer basics, forms, messages, visa results, partner visa evidence or files | [Read cases](references/cases.md) |
 | Case notes or replies (visible to the agency), pending/read/mute status, attachments, email, steps, file changes or invoices | [Case operations](references/case-operations.md) |
 | School closure/reopening, names, descriptions, application fees, English requirements, tags, consultation notes | [Schools](references/schools.md) |
