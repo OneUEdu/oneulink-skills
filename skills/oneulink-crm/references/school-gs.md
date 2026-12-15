@@ -1,6 +1,6 @@
 # Handle a school Genuine Student (GS) request
 
-Use this workflow for **学校 GS** on an existing application. Check live tool discovery for `gs` and, before promising a save, `save_gs_draft`. The Channel connection only handles authorized Channel submissions. Never substitute an agency's original case ID or switch accounts to bypass a denial.
+Use this workflow for **学校 GS** on an existing application. Check live tool discovery for `gs` and, before promising a save, `save_gs_draft`. The Channel connection only handles authorized Channel submissions. Never substitute an agency's original case ID or switch accounts to bypass a denial. For an agency's own case, direct the authorized agent to 学校 GS in the CRM case. Choose the application and stage, select 修改答案, review the preview and translations, then confirm and check the refreshed answers.
 
 ## Locate and read
 
@@ -69,7 +69,7 @@ On a fresh `case_read(section="gs")`, verify the target application, item, round
 
 ## Sign and archive
 
-- Check the latest English, material gaps, signature owner and target for each position. Ask the authorized agent to enter the signed-in case's signing area. This may adopt a verified profile signature. Handwriting, image import and clearing stay there. Never accept images in chat or reuse signatures by matching names.
+- Check the latest English, material gaps, signature owner and target for each position. Ask the authorized agent to enter the signed-in case's signing area. This may adopt a verified profile signature. Handwriting, image import and clearing stay there. If CRM offers a shared signature, verify every listed position belongs to the same person and purpose. The agent must explicitly select the group and confirm it. Never accept images in chat or reuse signatures by matching names.
 - For remote signing, obtain explicit verification that the linked recipient may complete **every** target. Only then preview `invite_gs_signature` using `item_id`, the numeric `recipient_id` and `authorized_for_all: true`. Show the recipient and targets for separate approval. Never pass a management link. Reread actual signatures after completion. An invitation or a processed callback alone cannot establish completion.
 - Preview and confirm `prepare_gs_archive` with the exact `item_ids` to generate review files. Separately preview `archive_gs` with the same items. Have the handler inspect the actual final files in CRM and confirm the file list. Verify each receipt. Pending callbacks are unfinished. Archiving does not submit to a school. For a later correction, preview `correct_gs` with the affected `item_id` and `reason`. Preserve previous receipts and check the new round.
 
