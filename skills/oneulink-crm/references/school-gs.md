@@ -128,7 +128,7 @@ Only Channel staff can use `publish_gs_comment` and `retry_gs_delivery` to conta
 ### Additional proof after submission
 
 - If `proof_delivery_pending` is true, keep the original submission and its application. Review the current request, check each file and use `verify_gs_proof` on the original item. For proof alone, preview `archive_gs` with just that item in `item_ids` and the current `archive_submission_id` as `original_submission_id`. Review the outstanding CRM proofs, then preview again with the approved `approved_proof_file_ids`. Do not add Forms materials, regenerate the PDF or start a new session.
-- When the preview explicitly reports `review_only: true` and no outstanding proof files, confirm the authorization review alone with the handler's approval. Do not add files. Files kept for internal review stay out of the delivery.
+- Omit `approved_proof_file_ids` for the first inspection. If every outstanding proof must stay internal, obtain that explicit decision and preview again with `approved_proof_file_ids: []`. For authorization review alone, require `review_only: true` and check that every listed file has `selected: false`. An empty list of outstanding files is also possible. Obtain the handler's confirmation of this preview before closing the review.
 - Confirm only the latest approved selection. Match the archived receipt to the original submission ID and reread outstanding requirements. A prior package alone cannot close a later request. If details, declarations or signatures have changed, follow the correction process instead.
 
 ## Corrections
