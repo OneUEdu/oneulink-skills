@@ -4,6 +4,12 @@ Read this when a language course (ELICOS, English pathway or bridging program) n
 
 The table lives on the language course itself, identified by the school code and the language course's CRICOS code. It has two mutually exclusive forms. A language course uses one form only; saving both is rejected.
 
+## Check recognition and dates
+
+In the accepting school's CRM editor, verify the exact language course, covered main courses, campus, degree, completion conditions and applicable period. Record `jointApplication` and `jointVisa` independently only when documented. Leave unknowns unset. Recognition alone proves neither. Use [the actual intakes and proof dates](courses.md#cross-year-start-dates) to check timing.
+
+For each level or band keep the public source, `verifiedAt` and the published inclusive `validFrom` and `validTo` where established. A verification date cannot supply an effective date. Each entry test can carry its own `validity.months` (1–60) and `validity.before` (application, admission or commencement). Omit validity without evidence. Check the main course's own annual requirements separately.
+
 ## Which form to use
 
 | The school's table works like this | Use |
@@ -25,11 +31,10 @@ Transcribe the school's official table row by row. Do not recompute, interpolate
 - Two lines of the same test inside one option mean an alternative route (or). Do not merge them into one line.
 - A route that looks only at overall and writing fills only those two scores. Leave the other skills empty; empty means not required.
 - `weeks` is the total the student studies, including preparatory weeks the school adds first. For example 35 weeks may be 10 weeks of GEAP plus 25 weeks of PEP. Say so in the option note and do not enter only the main-program part.
-- Use the school's own scores per test (IELTS, PTE, TOEFL, CAMBRIDGE, OET, DUOLINGO). Do not convert between tests.
-- Duolingo English Test (`DUOLINGO`) lines use the overall and the four Duolingo subscores: `literacy`, `comprehension`, `conversation` and `production` (10 to 160, in steps of 5). They never use listening, reading, writing or speaking, and other tests never use the Duolingo subscores. When the school writes "minimum subscores 85", enter 85 in all four subscores; when it names one subscore separately (for example "Literacy 85, minimum subscores 95"), enter that one and use the minimum for the other three. A subscore may be higher than the overall.
-- TOEFL entry lines are on the 0–120 scale only. If the school publishes a level only on the 1–6 TOEFL scale, leave TOEFL out of that option and say so in `reason`; do not convert it.
+- Keep each test and scale separate. Use `TOEFL` for iBT 0–120 and `TOEFL_IBT_BAND` for 1–6. Use `LANGUAGECERT_ACADEMIC` and `MET` for those specific products. Only `CAMBRIDGE` can carry `useOfEnglish`. Never convert scores.
+- For `DUOLINGO` record published individual skills (`listening`, `reading`, `writing`, `speaking`) separately from integrated subscores (`literacy`, `comprehension`, `conversation`, `production`). Use 10–160 in steps of five. Clarify which set a generic minimum applies to before filling it. Check the connected schema before entering new fields. Use structured entry for details the paste template cannot represent.
 - Each band needs `sourceUrl` (the school's public page) and `verifiedAt` (YYYY-MM-DD, the date you read it). A band without both is saved but is not used for planning, so treat the work as unfinished until both are filled.
-- Fees are not part of this table. Language course fees come from its intake offerings.
+- Fees are not part of this table. Follow the [structured pricing workflow](courses.md#structured-pricing-workflow) for weekly fees.
 
 ### Worked example: Adelaide PEP 115633M
 
@@ -75,17 +80,17 @@ IELTS	6.5	6.5	6.5	6	6	40	DUOLINGO	80					85	85	85	85
 - English headers are also accepted: `targetTest targetOverall targetListening targetReading targetWriting targetSpeaking weeks test overall listening reading writing speaking literacy comprehension conversation production note`.
 - The old single 主课单项 (`targetMinimumBand`) column is no longer accepted; split it into the four skill columns.
 
-Switching a saved language course from one form to the other clears the old table, so confirm with the requester first and record why in `reason`.
+A switch between formats requires clearing the old table with `[]` in the same save. Confirm that scope before switching and record why in `reason`.
 
 ## Saving through MCP
 
-Call `course_language_pathways_get` for the exact school code and language course CRICOS, keep its revision, then call `course_language_pathways_update` with `expectedRevision`, a factual `reason` and a stable idempotency key. Send the complete `languageCourseEntryBands` array; an empty array clears the table. A revision conflict means reread and review, not overwrite.
+Call `course_language_pathways_get` for the exact school code and language course CRICOS, keep its revision, then call `course_language_pathways_update` with `expectedRevision`, a factual `reason` and a stable idempotency key. Send the complete affected array (`languageCourseLevels` or `languageCourseEntryBands`), retaining unaffected rows. For an exception use the **main** course code and its own revision. `languageCourseException` replaces the entire exception on that course. A revision conflict means reread and review, not overwrite.
 
 ## Verify after saving
 
 A saved table is not finished until the public result shows it. Public MCP data can lag by up to an hour; when the first read looks stale, check again later before changing anything.
 
 1. Public `get_course` for the language course: the English requirements should list each band, every weeks option and its entry scores, with the source and verified date.
-2. Public `get_course` for a main course the language course is recognised for (Adelaide PEP: a 6.5 / 6.0 bachelor such as 115677K): under the recognised language course, the matching year should show the same band as `matched`. If it says no matching band, the main course's structured IELTS (overall and every skill) differs from every band. Fix the main course's IELTS record or report that the table has no band for it; do not add a band the school does not publish.
+2. Public `get_course` for a main course the language course is recognised for (Adelaide PEP: a 6.5 / 6.0 bachelor such as 115677K): under the recognised language course, the matching year should show the same band as `matched`. If unmatched, check all five scores, applicable periods, source verification, exceptions and publication status. Correct only proven errors, then read back again. Do not add a band the school does not publish.
 
 Compare against the school's table row by row, including the or routes.
