@@ -162,9 +162,19 @@ Read back with `course_get` and report the course, year and saved research-degre
 
 ## IELTS / PTE
 
-When authorized to update a course's English requirements, read `annual.english`, `annual.ielts` and `annual.pte` together for the exact course and year. Map every verified numeric threshold to its structured field, and preserve its applicant scope, conditions, exemptions and alternatives in the English note. Submit the necessary note and score changes in the same `course_update.patch.annual`; prose is not a substitute for supported structured values. Already-correct scores need no redundant write, but still require readback verification.
+When authorized to update a course's English requirements, read `annual.english`, `annual.ielts`, `annual.pte` and `annual.englishTests` together for the exact course and year. Map every verified numeric threshold to its structured field, and preserve its applicant scope, conditions, exemptions and alternatives in the English note. Submit the necessary note and score changes in the same `course_update.patch.annual`; prose is not a substitute for supported structured values. Already-correct scores need no redundant write, but still require readback verification.
 
 listen=listening（听力）, speak=speaking（口语）, read=reading（阅读）, write=writing（写作）, overall=overall score（总分）. IELTS accepts 0–9 in 0.5 increments; PTE accepts integers from 0–90. The overall score is independent, not a sum or average of components. Do not convert between exams.
+
+### IELTS by destination program
+
+Check whether the year has one IELTS requirement or different requirements by destination. When the connected schema supports it, use `annual.englishTests.ieltsByTarget` for the latter. Do not flatten the rows into the lowest, highest or most recent score. If unsupported, report the gap.
+
+- Each row needs the institution's `targetProgramCode` (explicit `null` for ordinary admission), `targetProgramName` even for ordinary admission, `ielts.overall` and any published `listen`, `read`, `write`, `speak` minima. Keep zero distinct from omission. Include a public HTTP(S) `sourceUrl` and the actual `verifiedAt` date (YYYY-MM-DD). Never store the planning tool's `__standard__` sentinel as a school code.
+- An update replaces the whole nonempty array. Retain unaffected destinations and distinct sources for the same destination. Omission preserves the array. When authorised to switch from a single IELTS requirement, clear `annual.ielts` with `null` in the same patch. To switch back, set `annual.englishTests.ieltsByTarget` to `null` alongside the verified uniform requirement. Read back the exact year and compare every destination, threshold and source.
+- For example, if only the MBA route changes, keep ordinary admission and all other program rows intact. Verify the affected route on the public result when available. Standalone tuition remains common to the same course selection.
+
+### Uniform IELTS and PTE
 
 For example, verified course evidence stating “IELTS 7.0 overall, no component below 6.5” requires all five IELTS fields:
 

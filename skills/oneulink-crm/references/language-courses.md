@@ -23,7 +23,7 @@ If the school's wording fits neither, do not force it into one form. Record the 
 
 An entry band is one destination English line, written as an IELTS overall plus all four skill minimums: listening, reading, writing and speaking. All five are required. When the skills are the same, enter the same number four times (for example 6.5 overall, 6.0 in each skill). When they differ, enter each one as the school publishes it (for example Monash English level B: 6.5 overall, listening 6.5, reading 6.5, writing 6.0, speaking 6.0); a skill may be higher than the overall. Only IELTS destination lines are supported. Each band lists one option per number of weeks, and each option lists the entry scores that qualify for it.
 
-A band is used for a main course only when that course's own structured IELTS requirement has the same overall and the same four skill scores. A school that names its lines as levels (for example Monash English levels A to E) still needs the IELTS line each level stands for; enter it as the main course pages publish it, not the level name.
+If [IELTS varies by destination](courses.md#ielts-by-destination-program), check each destination separately, including ordinary admission. Never borrow missing skills from another destination. A band is used for a main course only when that route's own structured IELTS requirement has the same overall and the same four skill scores. A school that names its lines as levels (for example Monash English levels A to E) still needs the IELTS line each level stands for; enter it as the main course pages publish it, not the level name.
 
 Transcribe the school's official table row by row. Do not recompute, interpolate or merge rows.
 
