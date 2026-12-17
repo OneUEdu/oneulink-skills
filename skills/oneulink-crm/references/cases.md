@@ -1,5 +1,7 @@
 # Read OneULink Channel cases
 
+For school GS preparation, use [the GS workflow](school-gs.md) before opening files. Use the dedicated `gs` section for current questions and evidence.
+
 - Use the Channel case ID from `case_find` or the CRM case link. If given a case number or full customer name, use `case_find` once with that exact input. Resolve ambiguous matches by case number, case name and assignee.
 - For the usual progress question, use `case_read({case_id})`. The summary includes status, current step, assignee and latest comment. Use `directory` to find other sections and pass the returned cursor when more records are needed.
 - `comments.total` is the visible comment count; the list's `next_cursor` only continues the list. A comment, original email, inbox email or saved log email can have more body text. Follow its `reading_notice`: pass `next_text_cursor` as `text_cursor`, keeping the same case, section and item ID. For a summary's latest comment, use `section: "comments"` and that comment ID. An inbox email uses the inbox item's ID, not the mailbox ID. Continue from the returned segment without rereading the first one. `next_text_cursor: null` ends that body, independently of the list cursor. Do not claim a whole body was read while text remains. If the body changed, restart that record without `text_cursor`; never join different versions.
