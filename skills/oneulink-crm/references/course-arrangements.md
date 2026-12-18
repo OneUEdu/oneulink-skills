@@ -4,6 +4,15 @@ Read this for payment schedules/deposits（付款清单／首付款）, class sc
 
 Before an authorized edit, establish the exact school/course, evidence year and student category, then call course_get for the complete current values, revisions and campuses. Use an allowed year from crm_context.years that matches the evidence. A personal offer can establish the amounts for that applicant without establishing a generally applicable course price. Confirm the reusable scope; do not publish personal scholarships, payments already made, student names or individual due dates as course defaults. A request to analyze an attachment alone does not authorize editing CRM records.
 
+## Verify a first payment
+
+Use the [structured pricing workflow](courses.md#structured-pricing-workflow) for structured records. For each course verify the actual year, audience and [entry mode](feedback.md#first-payment-by-entry-mode). Check the original school source for each timing and amount. Establish joint application eligibility separately. Never supply a guessed eligibility flag to unlock a restricted option.
+
+1. Read `school_payment_rules_get` and preview the relevant category, year and audience with `school_payment_rules_preview`. For a specific course supply `courseCode`, `entryMode` and the supported selections, including campus, option, weeks, start date and intake key when applicable. Check `requiredContext` before quoting. For structured pricing compare `course_pricing_preview` with the corresponding `optionYear` and supported conditions. Keep missing context unresolved. Only a matched manual list takes priority over a school rule.
+2. Read `initialPayment` for the selected option even when `payments` is empty. Preserve currency, items, basis, timing, amount status and gaps. A minimum establishes a lower bound. Explicit deferral means zero on acceptance only. A later schedule may still be unknown. Never add the first payment to the same instalments or infer an amount from prose.
+3. On authorised rule edits distinguish `firstPayment.amountVerified` from overall `amountsVerified`. Omission inherits the overall status. For a fixed amount distinguish `amountKind=minimum` from `exact`. If an after-scholarship amount remains unconfirmed, keep that amount open. Do not write budgets or private VET defaults as school rules.
+4. Verify the saved preview in the original scope and a neighbouring scope, changing only the date or intake key when applicable. Report each course's own payment. Leave combined totals, deductions and treatment of school-collected insurance to the returned plan.
+
 ## Optional payment plans
 
 下列年度付款字段仅用于 `legacy` 课年。`course_get` 显示 `structured` 时，按[正交收费录入流程](courses.md#structured-pricing-workflow)维护人工付款清单。
@@ -16,9 +25,9 @@ Before an authorized edit, establish the exact school/course, evidence year and 
 | Online | onlinePaymentPlan |
 | VOE | voePaymentPlan |
 
-Each field is independent for the exact selected year and category. Payment plans have no campus association. Omission preserves a plan, null clears it, and an object replaces the **whole plan**, including payments/items/note. Read and merge with the current plan, retaining unrelated valid rows and conditions; do not send a one-row patch that accidentally deletes later installments. Do not copy another year/category into an empty plan.
+Each field is independent for the exact selected year and category. Preserve the applicable scope, including `scope.campusIds`, `scope.startDates`, `scope.intakeKeys` and `scope.entryModes` when documented and supported. Omission preserves a plan, null clears it, and an object replaces the **whole plan**, including payments/items/note. Read and merge with the current plan, retaining unrelated valid rows and conditions; do not send a one-row patch that accidentally deletes later installments. Do not copy another year/category into an empty plan.
 
-A plan contains payments in display order and an optional plan-level `note`. Each payment has a required English `label` and fee `items`, plus optional `dueText`, `courseYear` and `isInitial`. The public website shows each payment's label and timing and shows the note when a student expands the payment details. Write public text in English, preserving official names and conditions, and leave extra explanations out by default.
+A plan contains payments in display order and an optional plan-level `note`. Each payment has a required English `label` and fee `items`, plus optional `due` (on_acceptance, before_coe or before_commencement), `dueDate` for a documented exact date, `dueText`, `courseYear` and `isInitial`. The public website shows each payment's label and timing and shows the note when a student expands the payment details. Write public text in English, preserving official names and conditions, and leave extra explanations out by default.
 
 - **`label`**. Use the institution's payment name as written. Omit added qualifiers such as “Indicative” and “(estimated)”. If the institution adjusts fees annually and the amounts from year 2 onward are indicative figures based on current fees, add `*` at the end of labels for year 2 onward and add the matching note below.
 - **`dueText`**. Use only the institution's confirmed payment date or trigger for that instalment, such as “On offer acceptance”. Leave it blank when timing is unknown. Keep offer-letter disclaimers, repeated qualifications and personal due dates out of this field. Without `courseYear`, the website uses the first rows with due times or the upfront marker to infer the first semester. Due times on later rows can prevent the per-year totals and “from” price from appearing.
@@ -40,6 +49,7 @@ For example, a three-year course has a semester schedule, and the institution co
   "payments": [
     {
       "label": "Offer acceptance payment",
+      "due": "on_acceptance",
       "dueText": "On offer acceptance",
       "courseYear": 1,
       "isInitial": true,

@@ -10,7 +10,7 @@
 | 每周收费、每科收费、封顶、按家庭收费 | 计费单位用 `billingUnit`，封顶用 `capMinor`，校方金额表述用 `amountDisplay`，适用条件用 `scopeAttrs`。只在金额明确且范围完整时用 `projectionMode: "standard"`。待核、估计或开放条件用默认 `display_only`，不进入年费预算或自动付款分摊。 |
 | 后端可用于计算的计费单位 | 整门课程 `course_total`、每学年 `per_year`、首学年 `first_year`、每学期 `per_term`、每周 `per_week`、按学分 `per_credits`、一次性 `one_time`。对每科等其他校方单位保留实际口径，使用 `display_only`，不把其换成可计算的其他单位。 |
 | 优惠百分比与固定额 | 百分比用 `valueUnit: "bps"`，15% 传 1500。固定金额用 `valueUnit: "minor"`。保留优惠的目标费项和范围。 |
-| 付款清单 | 只填已核对的期次、触发条件和范围。清单一行付款或分期小计不替代基本学费。旧课年回看[付款字段含义](course-arrangements.md#optional-payment-plans)。 |
+| 付款清单 | 只填已核对的期次、触发条件和范围。[核对首付和分期](course-arrangements.md#verify-a-first-payment)时保留方案、适用人群、校区、实际开课日、收费键和入学方式。清单一行付款或分期小计不替代基本学费。旧课年回看[付款字段含义](course-arrangements.md#optional-payment-plans)。 |
 
 ## 中小学开放入学年级
 
