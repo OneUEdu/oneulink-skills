@@ -27,7 +27,7 @@ For default or campus-specific timetables and workshop lists, follow the [course
 | censusDate | The school's published Census Date. Follow the school's definition; do not treat it as an application deadline. |
 | examsStart / examsEnd | Exam start/end（考试开始/考试结束）. End cannot precede start. |
 | resultRelease | Results release date（成绩公布）. |
-| applicationClose | The school's published application deadline for this term（申请截止）. The deadline day itself is still open; the term counts as closed from the next day. Cannot be after teachingStart. Record a deadline only here, not in the intake name, a consultation note or an application rule. |
+| applicationWindows | Term-level deadlines and announcements. Keep the actual action, channel, round, deadline policy, local time and audience. Preserve existing window and target IDs. |
 | appliesToStudents | Who the deadline applies to（截止适用学生）: all=all students（全部学生, default）, international=international students（国际生）, domestic=domestic students（本地学生）. Cannot be cleared. |
 | appliesToCourses | Which courses it applies to（截止适用课程）: all=all courses（全部课程, default）, coursework=coursework（授课型）, research=research master's and doctoral degrees（研究型）. Cannot be cleared. |
 | mayCloseEarly | true only when the school states that popular programs may close before the deadline once full（可能提前截止）. Default false. |
@@ -41,12 +41,12 @@ Use YYYY-MM-DD dates. year accepts 1900–2200. Teaching, deadline, census, exam
 A school may have no calendar rows at all. To enter a year from the school's official dates:
 
 1. `school_assets_list(kind=important-times, year=<year>)` and page through every result. If a term with the same intake name already exists for that year, update it instead of creating a duplicate; the API rejects duplicate names in the same school and year.
-2. Create each missing term with `school_asset_save(action=create, kind=important-times)`. year, intake, teachingStart and teachingEnd are required; add censusDate, exam dates, resultRelease and applicationClose when the source states them. Use the school's own term name (for example `Term 1`, `Semester 2`).
-3. Set the audience the published deadline covers. A deadline the school publishes only for international coursework applicants is `appliesToStudents=international`, `appliesToCourses=coursework`. Keep `all` when the source does not restrict it. When one term has different deadlines for different audiences, create one term per audience and tell them apart by intake name, for example `Term 1` and `Term 1 (Research)`; do not merge two deadlines into one row.
+2. Create each missing term with `school_asset_save(action=create, kind=important-times)`. year, intake, teachingStart and teachingEnd are required; add censusDate, exam dates, resultRelease and applicationWindows when the source states them. Use the school's own term name (for example `Term 1`, `Semester 2`).
+3. Keep the actual term defaults in `appliesToStudents` and `appliesToCourses`. Different deadlines for different groups use separate windows on that term. Set `targets[].audience` for each. The service binds new targets to the term. Before updating, read the term with `school_asset_get` and retain the revision and existing IDs.
 4. Set sourceUrl to the page that states the dates and verifiedAt to the day you checked it. Use a fresh idempotencyKey per term; reuse it with the same payload only when retrying that same create.
 5. Read the year back with school_assets_list and compare each term's dates with the source.
 
-The website and public MCP match a course start date to a term with the same teachingStart. A course uses the term's deadline only when the term is for new students (not returningStudentsOnly), has applicationClose, is not domestic-only, and appliesToCourses fits the course (research for research master's and doctoral degrees, coursework for the rest, all for both). A missing or wrong audience therefore hides or misapplies the deadline. A course-specific deadline that differs from the school's term deadline is not a calendar fact; for research degrees use the course's `annual.researchDegree.deadlines`.
+Term deadlines are school references. For course-specific windows, including research degrees, use [course dates](courses.md#cross-year-start-dates). Matching teaching dates alone cannot determine course closure.
 
 ## Scholarships: scholarships
 

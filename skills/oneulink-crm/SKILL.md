@@ -1,6 +1,6 @@
 ---
 name: oneulink-crm
-description: Work on OneULink CRM cases, school GS (Genuine Student) preparation, follow-up and archiving, notes, documents, workflow changes, invoices and email with approval; find schools and courses, review major options, fees, intakes and entry requirements, edit permitted records and handle website feedback.
+description: Work on OneULink CRM cases, school GS (Genuine Student) preparation, follow-up and archiving, notes, documents, workflow changes, invoices and email with approval; find schools and courses, review major options, fees, intakes, entry requirements, language pathways and course planning evidence, edit permitted records and handle website feedback.
 ---
 
 Use the tools actually exposed by the `oneulink-crm` MCP connection; the host may prefix their names. The host manages connection setup and sign-in. Use the user's intended environment; the production endpoint is https://mcp.oneulink.com/mcp/channel. If disconnected or setting up a new client, read [connection setup](references/setup.md) and use the host's MCP configuration and login flow rather than reading token files or asking the user to paste tokens.
@@ -20,6 +20,8 @@ Before saving or publishing any news, apply the [news content review](references
 拿到学校价表、奖学金、修订资料或付款清单时，走[正交收费录入流程](references/courses.md#structured-pricing-workflow)，依次读来源、定位学校与课年、拆分资料、匹配已有记录、预览并写入、回读核对。三条或更多收费先用批导预览，等顾问确认后提交同批数据。单独的奖学金可走优惠工具，纯学校或课程说明走相应资料入口。维护 `legacy` 课年的基本费用时继续遵循[费用核验规则](references/courses.md#fee-verification-when-updating-amounts)，包括境内修读方式例外。
 
 Match each fact to a field's meaning before writing. Descriptions and internal consultation notes are not fallback storage for missing fields, tools or permissions. Keep unsupported work unfinished and explain the gap; use [destination selection](references/editing.md#choose-a-destination-before-writing) when a fact does not fit.
+
+For course planning, check [the selected course and intake](references/courses.md#cross-year-start-dates), [language evidence](references/language-courses.md) and [payment previews](references/course-arrangements.md#verify-a-first-payment) as needed. For a reported discrepancy start with [the original result](references/feedback.md#course-planning-feedback). Never assemble a package price or write a planning estimate into school records.
 
 For course English-score updates, apply the [English requirements workflow](references/courses.md#ielts--pte): verified numeric thresholds belong in `annual.ielts`/`annual.pte`/`annual.englishTests` as well as any necessary explanation in `annual.english`. Read back both before concluding; updating prose alone does not complete a supported score correction.
 

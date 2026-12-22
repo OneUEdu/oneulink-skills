@@ -73,7 +73,7 @@ Read back the saved amounts and `annual.isAccurateFee` with `course_get`. The co
 
 ## Payment plans and upfront payments
 
-For a structured course year, follow the [structured pricing workflow](#structured-pricing-workflow). For a legacy course year, use the [payment plan guidance](course-arrangements.md#optional-payment-plans) when the current tool exposes annual payment plans. It covers amount units, whole-plan replacement, public wording, course-year grouping and upfront payments. Total tuition remains independent of the payment plan. For placement flags and hours, see [shared placement fields](course-arrangements.md#existing-shared-placement-fields).
+Check [first payment and instalment evidence](course-arrangements.md#verify-a-first-payment) independently. For a structured course year, follow the [structured pricing workflow](#structured-pricing-workflow). For a legacy course year, use the [payment plan guidance](course-arrangements.md#optional-payment-plans) when the current tool exposes annual payment plans. It covers amount units, whole-plan replacement, public wording, course-year grouping and upfront payments. Total tuition remains independent of the payment plan. For placement flags and hours, see [shared placement fields](course-arrangements.md#existing-shared-placement-fields).
 
 ## Annual flags and supporting information
 
@@ -145,16 +145,16 @@ Illustration only: if the institution explicitly establishes “a relevant bache
 
 ## Research degree details
 
-`annual.researchDegree` holds structured details for doctoral and research master's courses（博士 / 研究型硕士）: degree type, supervisor policy, entry routes, research application documents, interview, steps, a notice, course structure and application deadlines. Edit it through `course_update` with the selected year's annual revision. Omission preserves the field, null clears it, and an object replaces the whole field: read the current value with `course_get` first and keep every still-valid part. Every key is optional; record only what the institution states. Text is English source; faithfully translate supplied Chinese. Empty text, empty lists and an empty object are removed by the backend. The tool schema states the limits and rejects unknown keys.
+`annual.researchDegree` holds structured details for doctoral and research master's courses（博士 / 研究型硕士）: degree type, supervisor policy, entry routes, research application documents, interview, steps, a notice and course structure. Edit it through `course_update` with the selected year's annual revision. Omission preserves the field, null clears it, and an object replaces the whole field: read the current value with `course_get` first and keep every still-valid part. Every key is optional; record only what the institution states. Text is English source; faithfully translate supplied Chinese. Empty text, empty lists and an empty object are removed by the backend. The tool schema states the limits and rejects unknown keys.
 
 Classify each fact before writing:
 
 - **Academic, grade and experience conditions → `entryRoutes`.** One route per alternative way in; routes are OR, conditions inside a route are AND. Write each condition as a complete sentence and keep the institution's scale (“Average of at least 65%”, “WAM 70”). Also keep the full prose in `academicEntryRequirements`; the routes do not replace it. Do not split one pathway into several routes unless the source states the alternatives. Put conditions shared by every route (research documents, interview, no guaranteed admission) in `entryRoutesNote`.
-- **English, fees and start dates stay in their existing fields** (`english`/`ielts`/`pte`, fee fields, `course_dates_update`). A deadline's `intakeDate` only labels which intake the deadline belongs to.
+- **English, fees and start dates stay in their existing fields** (`english`/`ielts`/`pte`, fee fields, `course_dates_update`).
 - **Never infer a supervisor policy.** Choose `required_before_application`（申请前必须取得导师同意）, `contact_recommended`（建议先联系导师）or `assigned_by_provider`（学校按研究计划分配）only when the institution says so; when it is silent use `not_stated`（学校没写明）. A supervisor `note` without a `policy` is rejected.
 - **Never infer numbers.** A bare “65” is not 65%, a GPA or a WAM. Record `maxWords` only for a stated word limit, credits only as published (up to two decimals; when total, coursework and research are all given, coursework + research must equal the total). Do not derive credits from unit counts or percentages.
 - **`structure.progressionRule` is a post-enrolment progression condition**（升读条件）, for example a first-year average of 70% to continue into the doctoral stage. It is not an entry requirement; entry conditions go in `entryRoutes`.
-- **Deadlines:** use `closesOn` (YYYY-MM-DD, optionally `closesAt` HH:MM and an IANA `timezone` such as `Australia/Melbourne`) for a stated date. Use `weeksBeforeStart` with `intakeDate` only when the institution states “at least N weeks before the start date”; do not convert it into a date or a date into weeks. Each deadline has exactly one of the two. `audience` is `all`, `offshore` or `onshore`.
+- For deadlines follow [course intake and window maintenance](#cross-year-start-dates).
 - **Documents** list research-specific materials (research proposal, motivation statement, writing sample, referees). `requirement` is `required`（必交）or `conditional`（视情况）only as stated; links must be https official templates or guidelines. General admission documents and English test results are not research documents.
 - `interview` is `required`, `possible` or `not_stated`; `steps` lists up to eight stated application steps in order; `notice` is one caution the website shows in a highlighted box.
 
@@ -162,9 +162,19 @@ Read back with `course_get` and report the course, year and saved research-degre
 
 ## IELTS / PTE
 
-When authorized to update a course's English requirements, read `annual.english`, `annual.ielts` and `annual.pte` together for the exact course and year. Map every verified numeric threshold to its structured field, and preserve its applicant scope, conditions, exemptions and alternatives in the English note. Submit the necessary note and score changes in the same `course_update.patch.annual`; prose is not a substitute for supported structured values. Already-correct scores need no redundant write, but still require readback verification.
+When authorized to update a course's English requirements, read `annual.english`, `annual.ielts`, `annual.pte` and `annual.englishTests` together for the exact course and year. Map every verified numeric threshold to its structured field, and preserve its applicant scope, conditions, exemptions and alternatives in the English note. Submit the necessary note and score changes in the same `course_update.patch.annual`; prose is not a substitute for supported structured values. Already-correct scores need no redundant write, but still require readback verification.
 
 listen=listening（听力）, speak=speaking（口语）, read=reading（阅读）, write=writing（写作）, overall=overall score（总分）. IELTS accepts 0–9 in 0.5 increments; PTE accepts integers from 0–90. The overall score is independent, not a sum or average of components. Do not convert between exams.
+
+### IELTS by destination program
+
+Check whether the year has one IELTS requirement or different requirements by destination. When the connected schema supports it, use `annual.englishTests.ieltsByTarget` for the latter. Do not flatten the rows into the lowest, highest or most recent score. If unsupported, report the gap.
+
+- Each row needs the institution's `targetProgramCode` (explicit `null` for ordinary admission), `targetProgramName` even for ordinary admission, `ielts.overall` and any published `listen`, `read`, `write`, `speak` minima. Keep zero distinct from omission. Include a public HTTP(S) `sourceUrl` and the actual `verifiedAt` date (YYYY-MM-DD). Never store the planning tool's `__standard__` sentinel as a school code.
+- An update replaces the whole nonempty array. Retain unaffected destinations and distinct sources for the same destination. Omission preserves the array. When authorised to switch from a single IELTS requirement, clear `annual.ielts` with `null` in the same patch. To switch back, set `annual.englishTests.ieltsByTarget` to `null` alongside the verified uniform requirement. Read back the exact year and compare every destination, threshold and source.
+- For example, if only the MBA route changes, keep ordinary admission and all other program rows intact. Verify the affected route on the public result when available. Standalone tuition remains common to the same course selection.
+
+### Uniform IELTS and PTE
 
 For example, verified course evidence stating “IELTS 7.0 overall, no component below 6.5” requires all five IELTS fields:
 
@@ -196,7 +206,7 @@ After saving, call `course_get` for the same school, course and year and compare
 | languagecertAcademic | LanguageCert Academic | 0–100 integers |
 | met | Michigan English Test (MET) | 0–80 integers |
 
-Components use listen/speak/read/write/overall as above. Record the overall the institution states; do not calculate it from components, even for MET, whose official overall is the section average. Keep the two TOEFL scales apart and never convert between tests.
+Components use listen/speak/read/write/overall as above. For Duolingo, keep integrated `literacy`, `comprehension`, `conversation` and `production` separate from the four individual skills. Record only published fields. Record the overall the institution states; do not calculate it from components, even for MET, whose official overall is the section average. Keep the two TOEFL scales apart and never convert between tests.
 
 Only LanguageCert Academic belongs in `languagecertAcademic`. Other LanguageCert products (for example International ESOL) and other Michigan tests (MET Go!, ECCE, ECPE) stay in `english`, as do tests with no field such as OET or CELPIP. When the source says only “LanguageCert” and the course/page does not establish the Academic test, keep it in `english`.
 
@@ -220,15 +230,12 @@ Tests merge per component like IELTS/PTE; a test set to null clears that test. P
 
 ## Cross-year start dates
 
-course_dates_get and course_dates_update are separate from annual course_get/course_update records. manualDates includes manually recorded dates and the teachingStart of associated school intakes. selectedImportantTimeIds contains current associations; availableImportantTimes contains selectable intakes. officialDates/officialIntakes are read-only. manualDates are course commencement dates, not orientation, census or application deadlines. Use the commencement date to choose the course year. Read legacy fees with `course_get`, and structured fee records or quotes with `fee_records_list` or `course_pricing_preview`.
+Use `course_dates_get` with the exact school and course. The date revision is separate from annual data. Check the source, year, campus, audience and study option. Preserve all original IDs as strings, including leading zeros. Never use a date or the pricing `intakeKey` as an identifier.
 
-An update replaces both complete arrays, which must be submitted together. Preserve dates and associations not requested for removal. Include an intake's teachingStart when selecting it; remove that day's associations when removing the date. Multiple intakes can share a date: distinguish them by existing IDs, never guessed IDs. Two empty arrays clear only manual records and associations; they do not close enrollment.
-
-effectiveDates combines manual and official dates strictly after the API's current date. If none are available, it falls back to the school calendar with fallbackSource=school. Past and same-day dates may remain in the source while absent from effectiveDates. Editing an associated calendar can also change course dates and their revision.
-
-Each manual start date may carry one optional end date（结课日）: `manualEndDates` is `[{startDate, endDate}]`, keyed by a date in manualDates, including dates kept as calendar associations. Enter an end date only when the institution's evidence states it for that start date (for example a trimester table "01 March – 16 July" gives startDate 2027-03-01, endDate 2027-07-16; a mid intake that finishes with the same trimester gets that trimester's end). Never derive it from the course length, a school-calendar teachingEnd or officialIntakes. Omitting manualEndDates keeps the end dates of start dates that remain; sending it replaces all end dates, so read the current list and resubmit the ones to keep. Removing a start date removes its end date. The end date cannot precede its start date. Year-end or semester-end dates that are not tied to a course start belong in the school calendar（important-times teachingEnd）, not here.
-
-Example: “Close enrollment next year” changes isClose for the established year. “Remove one manual start date” changes the complete date set and corresponding associations while retaining official dates. These operations are not interchangeable.
+1. Match the formal `intakes` record and its `scopes` entry by their own IDs. Two intakes may start together. For a rolling `intakeRule`, check the actual occurrence and exceptions. Keep orientation, teaching start, teaching end and course end separate. Never derive an end date from the nominal duration.
+2. Match each `applicationWindows` record and its `targets` by ID. Verify `targetType` (scope, intake or course), `targetKey`, applicant group, channel, channel course code, round and action. Retain local timezone, time, inclusivity and the full pause interval. A school calendar, display-only entry, unmapped campus or late registration date cannot establish when a course accepts applications.
+3. For proof dates use `kind=deadline` and `closesOn` on the documented intake or scope. Use `actionKey=english_result_available` on the language course and `english_document_deadline` on the main course. Do not use either as the application deadline. Missing proof dates leave timing open even when joint application is confirmed.
+4. When authorised, use `course_dates_update` with the returned revision as `expectedRevision`, a stable idempotency key and only verified changes. Keep existing IDs at each level, omit IDs for new records and include the required scopes or targets. Mark only confirmed, computable rules `standard`. If a shared window would change another target, resolve its scope before saving. Read back the changed entry, other same-day intake and unaffected campuses. A single pause never justifies closing the whole course year.
 
 ## VOE and price entry
 
