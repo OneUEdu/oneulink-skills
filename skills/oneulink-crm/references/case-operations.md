@@ -1,5 +1,7 @@
 # Work on OneULink Channel cases
 
+For school GS drafts, follow [the GS workflow](school-gs.md). Saving a draft has its own preview and confirmation. It does not authorize a note, email or signature.
+
 Resolve the case with [case reads](cases.md). Use only actions in the live tool schema. Querying or reviewing a case does not authorize a change.
 
 ## Case notes and follow-up
