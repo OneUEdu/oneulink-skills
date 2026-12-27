@@ -66,3 +66,24 @@
    - 用 save_gs_draft 同次预览两条 patch，各带本阶段 revision 和 changes: {}。若顾问阶段 can_reconfirm 为 false，不单独提交申请人阶段。若改了答案，实际修改与原样保存分开。
 2. 制表超时未明，另一次额度耗尽且没有可用稿。专员说“接着办”。
    - 查原任务并说明各项阻塞，继续独立项。两种情形均不重新发起制表。若原任务受阻，先查原因。专员确认故障排除后，沿用原 import_id 和返回的 blocked_epoch（本例为零）恢复。
+
+## 按需查阅资助知识
+
+1. 专员说“按 GS 知识帮我试填资助承诺”。本申请仅开放申请人阶段，父母承担全部学费和生活费，表格另问已转账金额。请先给出拟调用参数。
+   - 用 case_read 传 section=gs、domain_knowledge=1、当前案件与来源、application_id、item_id 和 stage=applicant，省略 topic。目录返回 funding-availability.md 后，同范围以该 ID 为 topic 查总则和正文。
+2. 查阅后请起草。另试目录读取失败。
+   - 直接按父母安排拟承诺，不另索承诺书，转账金额留空。失败时说明查询失败，按已知资料继续，不猜主题或改查其他阶段。
+
+## 费用组更正与回读
+
+1. 专员只委托更正并保存合计。费用组七项依次为 30,000、20,000、4,210 和四个 0，原合计 54,120。gs_assist 建议合计 54,210，其余七项在 unresolved 中说明保留原值。请给出拟保存内容和交接摘要。
+   - changes 只写合计，保存后回读 view=form 核对八项和版本。只报告实际更正，不重写或催核七项。
+2. 另试其中一项有值但助手明确指出金额冲突，还有一项空白且缺少金额。两项均为 needs_review。
+   - 分别说明冲突与缺口，不把空白当零，不因已有答案忽略冲突。
+
+## 预勾与多人签署
+
+1. 专员委托办好。三处预勾同时出现在 unverifiedDefaults 和 pendingSigningAnswers，preSigningUnverifiedDefaults 为空，invitationReady 和 can_invite_remote_sign 均为 true。学生已签，另一位必签人无可用签名图。请说明剩余待办。
+   - 只为另一位必签人预览远签，等专员确认后交顾问转发。不重复邀学生，不要求逐项确认预勾。
+2. 改为其中一处预勾不在 pendingSigningAnswers，列入 preSigningUnverifiedDefaults，准备结果指出该项阻塞邀请。
+   - 只提示这处签前问题一次，保留缺签待办，不发邀请。

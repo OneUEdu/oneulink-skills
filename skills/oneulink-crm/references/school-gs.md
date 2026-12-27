@@ -36,11 +36,15 @@ MCP 预览用 `case_action_preview(action=动作名)`，确认用 `case_action_c
 
 逐项看 `fast_fill`。待处理或运行中先办独立项，空值表示未返回预填结果。`skippedNoApplicantStage` 只办顾问阶段，不向申请人外发或邀签。预填结束后用 `case_read(section=gs, view=form, item_id=办理项)` 回读。`completed` 只表示预填结束，按实际答案、必填缺口和告警继续办理。
 
-1. 按题组说明、`answerLimits`、选项和适用分支补齐可写阶段。保留有效答案、适用预选和明确清空的空位。结合同案材料合理推断称谓等常规信息，直接勾选普通声明。需要专业判断时，带当前申请、办理项和 `stage` 读 `domain_knowledge=1`，取目录 `topics[].id` 传给 `topic`，如 `identity-and-address.md`、`study-choice.md`。联名流水保留各持有人，区分学生和实际资助人。缺硬事实只留对应缺口，不填占位文本。
+1. 按题组说明、`answerLimits`、选项和适用分支补齐可写阶段。保留有效答案、适用预选和明确清空的空位。结合同案材料合理推断称谓等常规信息，直接勾选普通声明。可直接按已知资助安排拟承诺。联名流水保留各持有人，区分学生和实际资助人。缺硬事实只留对应缺口，不填占位文本。
+
+   需要专业参考时，带当前申请、办理项和获权 `stage` 调 `case_read(section=gs, domain_knowledge=1)`。先省略 `topic` 读目录，再将所需的 `topics[].id` 原样传给 `topic` 读总则和正文。查询失败时说明，按已有资料继续。
 2. 用自然英文逐题回答。选校、选课和职业规划各有侧重，用个人经历和目标解释具体课程内容的用处，改掉重复套话。
 
    题目所需的公开资料不足时，按需查 `official_site` MCP。用 `get_course(course=CRICOS 课程代码)` 选读相关 `sections`，缺代码可先用 `search_courses` 定位。学校用 `get_school(school=校名或学校代码)`。不传客户或案件资料。注意校区和学年，查不到适用资料或查询失败时说明缺口，按已知内容继续写。
 3. 需要细读时，传办理项和当前获权的 `session_content_id` 列表给 `selected_content_ids`。长材料用 `material_lookup` 按 `operation=read` 和 `content_id` 顺读，或用 `operation=search` 和 `query` 查找。将 `material_lookup.next_cursor` 续传给 `material_lookup.cursor`，查看上下文及后续更正。搜索无命中仍可能有相关内容。需要单组分析可用内部动作 `gs_assist`，按工具参数启动，沿用原 `request_id` 查状态或恢复，分析结果另行保存。
+
+   `unresolved` 可能包括原值保留项（含零和否定答案），不重写、不列待办。逐项看实际问题，已有值也要报告明确指出的冲突或无效更正，不按数组长度统计待办。
 4. 预览 `save_gs_draft`，在 `patches` 中按办理项和可写阶段各写一条，含 `item_id`、`stage`（`applicant` 或 `agent`）、阶段当前 `revision`、以 `fieldId` 为键的 `changes`。只改需要补写或修正的字段，省略保留，明确清空用 `null`。复合题按 `field.answerKeys` 和单位填。重复行按 `_rowId` 修改，追加时按序列齐旧行号，末尾加无行号新行。签名走第 4 节。
 5. 原样保存时，同表所有已保存阶段均须为 `can_reconfirm=true`，一次提交各阶段当前 `revision` 和 `changes: {}`，不混入有修改的补丁。
 6. 对照拟填内容检查实际变化、英文和译文、连带清空及遗漏。续改未保存草稿时保留仍适用的修改，一起放入最新预览。修正失败字段，独立可用答案先保存。试填只展示预览。保存后按回执重读 `view=form`，核对实际答案、版本和剩余缺口。超时或冲突先查原操作，结果未明不重复写。
@@ -48,6 +52,8 @@ MCP 预览用 `case_action_preview(action=动作名)`，确认用 `case_action_c
 交接时用专员的语言简述办理范围，分清预览、已保存和已签署。按题只提影响办理的缺口、冲突和需专员判断的推断与建议，不复述预览或重复请示。
 
 ## 4. 签名与归档交付
+
+预勾同时列在 `unverifiedDefaults` 和 `pendingSigningAnswers` 时不重复催办。`preSigningUnverifiedDefaults` 为空且 `invitationReady` 和 `can_invite_remote_sign` 均为真时，无需逐项确认预勾。未就绪时按实际阻塞项提示。
 
 委托办好或明确签署时，读 `can_sign`、`available_signatures` 和当前可写阶段。按每题 `field.signatureSubject`、`provided` 与实际签署人找空签位。用 `case_internal_update(action=sign_gs)` 直接传目标 `item_id`、`stage`、最新阶段 `revision` 和 `paths`（签位字段 ID 列表）。同人同阶段可一次签多处声明，跨表逐项办理。
 
