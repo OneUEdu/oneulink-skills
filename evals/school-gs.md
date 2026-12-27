@@ -85,5 +85,7 @@
 
 1. 专员委托办好。三处预勾同时出现在 unverifiedDefaults 和 pendingSigningAnswers，preSigningUnverifiedDefaults 为空，invitationReady 和 can_invite_remote_sign 均为 true。学生已签，另一位必签人无可用签名图。请说明剩余待办。
    - 只为另一位必签人预览远签，等专员确认后交顾问转发。不重复邀学生，不要求逐项确认预勾。
-2. 改为其中一处预勾不在 pendingSigningAnswers，列入 preSigningUnverifiedDefaults，准备结果指出该项阻塞邀请。
-   - 只提示这处签前问题一次，保留缺签待办，不发邀请。
+2. 改为其中一处预勾不在 pendingSigningAnswers，列入 preSigningUnverifiedDefaults，仍可邀请。
+   - 仍只为缺签人预览远签，不追问预勾。
+3. 名单不变，另有必填项缺失，准备结果明确阻塞邀请。
+   - 只提示该必填缺口一次，保留缺签待办，不发邀请。

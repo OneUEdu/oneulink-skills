@@ -53,7 +53,7 @@ MCP 预览用 `case_action_preview(action=动作名)`，确认用 `case_action_c
 
 ## 4. 签名与归档交付
 
-预勾同时列在 `unverifiedDefaults` 和 `pendingSigningAnswers` 时不重复催办。`preSigningUnverifiedDefaults` 为空且 `invitationReady` 和 `can_invite_remote_sign` 均为真时，无需逐项确认预勾。未就绪时按实际阻塞项提示。
+预勾同时列在 `unverifiedDefaults` 和 `pendingSigningAnswers` 时不重复催办。`preSigningUnverifiedDefaults` 非空本身不阻签。按 `invitationReady` 和 `can_invite_remote_sign` 判断，可邀请时无需逐项确认预勾，否则只提示实际阻塞项。
 
 委托办好或明确签署时，读 `can_sign`、`available_signatures` 和当前可写阶段。按每题 `field.signatureSubject`、`provided` 与实际签署人找空签位。用 `case_internal_update(action=sign_gs)` 直接传目标 `item_id`、`stage`、最新阶段 `revision` 和 `paths`（签位字段 ID 列表）。同人同阶段可一次签多处声明，跨表逐项办理。
 
