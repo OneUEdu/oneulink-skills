@@ -55,9 +55,9 @@ MCP 预览用 `case_action_preview(action=动作名)`，确认用 `case_action_c
 
 仅在专员明确指定时跨角色用同图、覆盖、清空（`clear=true`）或重新采用已清空的签位（`profileSignatureSuppressed=true`）。普通改稿和跨日保留签名，改非签名字段可继续远签。每次写后重读，逐个必签位查完成情况。提供最新 `draft_url`，由专员登录 CRM 点击生成审阅 PDF。
 
-**仅明确委托归档时**，先预览并确认 `prepare_gs_archive`，传本轮新交 `item_ids`，再以同组预览 `archive_gs`。由专员登录 CRM 打开 `changes.items[].candidates[].download_url`，核对待归档正式件后才确认归档。一份原件拆填后合成一份 PDF，仅准备时传 `whole_sources` 对应的 `whole_source_sha256`。核对必需件，获准附带的可选件和 CRM 证明分别用 `approved_material_ids` 和 `approved_proof_file_ids`，变更选择后重新预览。排除内部材料和签名原图。
+**仅明确委托归档时**，用本轮新交 `item_ids` 依次预览并确认 `prepare_gs_archive` 和 `archive_gs`。待归档正式件链接 `changes.items[].candidates[].download_url` 供按需查看。一份原件拆填后合成一份 PDF，仅准备时传 `whole_sources` 对应的 `whole_source_sha256`。核对必需件，获准附带的可选件和 CRM 证明分别用 `approved_material_ids` 和 `approved_proof_file_ids`，变更选择后重新预览。排除内部材料和签名原图。
 
-两步均检查 `changes.warnings` 和 `changes.items[].warnings`。有告警先列出，包括 `PROOF_UNVERIFIED` 的名称和 `proofId`。同批相同告警沿用专员确认，新增或变化的告警先请专员确认。每步有告警且已获确认时随该步 `preview_id` 传 `confirm_warnings: true`。按回执核对各项提交结果，登录下载用 `archived_pdfs[].download_url`。归档不代表已对外递交。
+两步均检查 `changes.warnings` 和 `changes.items[].warnings`。无告警或同批相同告警已确认时直接办理。新增或变化的告警先列出，等专员确认继续。未核证明（`PROOF_UNVERIFIED`）列名称和 `proofId`。有告警的步骤随各自 `preview_id` 传 `confirm_warnings: true`。核对回执，登录下载用 `archived_pdfs[].download_url`。归档不代表已对外递交。
 
 ## 5. 校信跟进与更正
 
@@ -74,7 +74,7 @@ MCP 预览用 `case_action_preview(action=动作名)`，确认用 `case_action_c
 
 渠道走[案件操作](case-operations.md)的预览、确认和投递回读。自办 GS 专用连接不使用渠道通用评论和邮件工具。
 
-- 给顾问发带归档件的评论用 `attach_existing_files`，代理可见。发邮件用 `send_email`。两种动作都填 `text`。`reply_comment_id` 仅关联案件评论，不指定回信对象。
+- 发带附件的顾问评论用 `attach_existing_files`，代理可见。Web 评论可直接选归档件，无需下载重传。发邮件用 `send_email`。两种动作都填 `text`。`reply_comment_id` 仅关联案件评论，不指定回信对象。
 - 回复学校时，从 `section=gs` 的 `view=materials` 取原信 `evidence` 中 `type=mail` 的 `source_id`，以十进制字符串传 `reply_mail_id`。原信须有可用 Message-ID，回复地址须属获准联系人。系统确定地址、主题并关联原评论，省略 `recipient_id`、`subject`、`reply_comment_id`。新邮件用获准联系人 `recipient_id` 和 `subject`。
 - 两种动作附归档件均需 `files` 权限。从 `items[].archived_pdfs` 选获准的归档件，`gs_pdfs` 每项传字符串 `application_id`、数字 `item_id` 和对应的 `candidate_id`、`sha256`。与同案 `file_ids` 合计最多 10 件，附档评论至少一件。不用审阅稿、临时链接或签名图替代。
 - 分别展示顾问和学校的可见范围、收件人、抄送、正文与附件，逐份确认后提交。仅确认顾问时不发学校。邮件排队后查 `case_read(section=deliveries)`，结果不明不重发。
