@@ -17,7 +17,7 @@
 
 复用当前有效表。按申请读 `options=1`，以 `requirements` 按 `requirement_id` 或 `kind` 查表，核对 `resolutions` 的学校、版次和交回范围。明确缺表且有可信空白原件才预览 `request_gs_import`，带 `reference_id` 和适用的要求 ID。跨案只复用公共模板。
 
-用 `case_action_preview` 预览，凭 `preview_id` 调 `case_action_confirm`。已委托的建表、保存和事实更新可核对后直接确认。归档见第 4 节，其他预览须专员确认。
+用 `case_action_preview` 预览，确认时用最新 `preview_id` 调 `case_action_confirm`。已委托建表、保存或更新事实，核对可执行后主动确认，无需再请示。归档见第 4 节，其他预览须专员确认。
 
 - `matched` 后逐项 `prepare_gs`。传申请 `revision`、`kind`、`definition_id`、`release_id`、所选 `material_ids`（可为 `[]`），沿用适用的 `requirement_id`、`attachment_version`、`generation`、`edition`、非空 `outputs` 和本次匹配的事实参数。确认后重读。
 - 办理包冻结本表、同申请已有有效表和所选材料。校方明确需随附的表可先建，后来增表按实际交件定点续填。
@@ -37,17 +37,18 @@
 
 ### B. 增量定点续填
 
-1. 有新补件、新回复或专员要求补缺、改稿时，结合 `gaps`、`field_index` 和相关新内容。首填自动列出的缺口直接交接。`recent_updates` 提供材料引用清单和最近往来，其中可能包含旧材料。按实际 `material_ref`、`evidence_ref` 读原文，必要时查材料及往来列表。采信专员和客户给出的事实。
-2. 自行定位可补的空白题和受影响的已答题。沿用本案来源和申请，用 `case_read(section=gs, view=form, item_id=…, field_ids=[…])` 定点查旧值及补空所需约束，最多传 50 个互异的根 `fieldId`。原范围用 `text_cursor` 续页。行内题依 `path` 定位并用根 ID 读写。保留无关长文。
-3. 依题意、选项、条件、`answerLimits` 和 `draftRole` 填写，按角色写英文，缺硬事实留空。
+1. 有新补件、新回复或专员要求补缺、改稿时，结合 `gaps`、`field_index` 和相关新内容。首填自动列出的缺口直接交接。`recent_updates` 提供材料引用清单和最近往来，其中可能包含旧材料。直接采信专员和客户给出的原文与更正。仅有引用时按需用 `material_ref`、`evidence_ref` 读原文，必要时查材料及往来列表。
+2. 自行定位可补的空白题和受影响的已答题。沿用本案来源和申请，用 `case_read(section=gs, view=form, item_id=…, field_ids=[…])` 合并定点查旧值和必要约束，每次最多 50 个互异的根 `fieldId`。原范围用 `text_cursor` 续页。不分批拉遍全表，不改无关长文。
+3. 依题意、选项、条件、`answerLimits` 和 `draftRole` 填写，按角色写英文，缺硬事实留空。默认安排不覆盖旧答。
 
    - `declaration` 直接勾适用的常规声明，含可选声明和代理阅读确认。保留有效预勾，尊重拒绝、更正或手工清空。
    - `verification` 仅按该动作明确做过或没做过来填。未知题留空，已有答案只在新事实更正或专员明确要求时调整。
    - `screening` 先用明确事实。相关来源均可读且无阳性或冲突时，依题意答无或不适用，反向问法可能答 Yes。相关来源不可读时不作缺省回答。
    - `attachmentCheck` 按实际材料及同申请交件包确定已随附、未随附或不适用。区分原件、认证件和摘录，状态不明留空。
 
-4. 带案件、来源和申请预览 `save_gs_draft`。`patches` 每条传 `item_id`、可写 `stage`（`applicant` 或 `agent`）和当前 `revision`。`changes` 只写受影响的根字段，清空用 `null`。复合题按 `field.answerKeys` 和单位填。重复行保留 `_rowId`，清空行内题逐项传 `null`，沿原序列齐旧行后追加无行号新行。
-5. 核对预览的改动、译文、连带清空及告警，按 `activated` 补查新适用题，重预览带齐本轮待保存项。确认后定点回读改动与版本，重读 `view=gaps` 更新缺口和入口。超时或冲突先查原操作，结果未明不重写。
+4. 汇总受影响阶段，带案件、来源和申请预览 `save_gs_draft`。无实质变化不造改动。`patches` 每条传 `item_id`、可写 `stage`（`applicant` 或 `agent`）和当前 `revision`。`changes` 只写受影响的根字段，清空用 `null`。复合题按 `field.answerKeys` 和单位填。行内题用根 ID 和子路径 `path` 定位，保留 `_rowId`，清空行内题逐项传 `null`，沿原序列齐旧行后追加无行号新行。
+5. 先看预览中各阶段的 `activated` 和对应 `questions`，不向旧保存版查刚激活的题。`activated` 只列根题，行内适用性按行判断。只有需要补改才重预览，带齐本轮待存的父子项及其他阶段的改动。
+6. 核对改动、译文、连带清空、告警和阻塞。已委托保存且可保存时，主动调用 `case_action_confirm`。逐表逐阶段核对 `status=saved` 和 `committed_revision`，定点回读版本、改动和新行号，再读 `view=gaps` 交接。超时或冲突先查原操作，结果未明不重写，部分成功或未明不交签、不外发。
 
 **公开查询**仅在有明确的公开学费、学制或课程亮点缺口且无本案个人 Offer，或专员明确要求补查时，用一次 `official_site`。已知课程代码时用 `get_course` 的 `course` 与所需 `sections`，只传公开条件。预算可用适用课程、校区、年度、学生类别及单位的公开费用。个人报价用 Offer，实付按付款事实。查询失败时说明并继续独立项。
 
