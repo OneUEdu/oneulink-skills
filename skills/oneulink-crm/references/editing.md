@@ -76,7 +76,7 @@ Use a separate, stable idempotencyKey, such as a UUID, for each resource edit an
 - invalid_country_code, invalid_year, or fields errors: correct established mistakes at the reported field paths. Check the source year as well; do not substitute the first allowed year.
 - If the outcome remains unclear, failures repeat, or permission is lost, stop that operation and report what is needed to resume.
 
-feedback_update action omitted/handle uses an integer version and no idempotency key; its reply/mark_followed branches use requestId UUIDs. retry_notification uses no UUID and requires a readback after an uncertain outcome; pending does not mean sent. Follow the [feedback action and retry rules](feedback.md#reply-and-follow-up-with-the-same-tools), not resource retry semantics.
+For `feedback_update`, use the [saved course change workflow](feedback.md#complete-a-saved-course-change) when a linked edit has already succeeded. For an uncertain review result, read back first and keep the original `requestId` and payload for an identical retry. The default `handle` action uses an integer version and no idempotency key. [Replies and follow-up](feedback.md#reply-and-follow-up-with-the-same-tools) use request UUIDs for `reply` and `mark_followed`. `retry_notification` takes no request UUID and requires a readback after an uncertain outcome. Pending delivery remains unconfirmed.
 
 ## Determine completion
 
