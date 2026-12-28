@@ -55,7 +55,7 @@
 
 按 `invitationReady` 和 `can_invite_remote_sign` 判断远签就绪，只提示实际阻塞项。预勾和 `preSigningUnverifiedDefaults` 本身不阻签。
 
-委托办好或签署且 `can_sign` 时，按 `gaps.pendingSignatures` 的 `signatureSubject` 匹配 `available_signatures` 和签署人。以 `case_internal_update(action=sign_gs)` 传 `item_id`、可写 `stage`、最新 `revision` 和签位 ID 列表 `paths`，按人和阶段合并。
+委托办好或签署且 `can_sign` 时，按 `gaps.pendingSignatures` 的 `signatureSubject` 匹配 `available_signatures` 和签署人。`sign_gs` 仅处理不带 `path` 的根签位。以 `case_internal_update(action=sign_gs)` 传 `item_id`、可写 `stage`、最新 `revision`，`paths` 只传这些根签位的 `fieldId`，按人和阶段合并。带 `path` 的行内签位按实际可用的 `signing_targets` 和委托办理远签，无适用候选时说明阻塞。外发须经专员确认。
 
 1. 优先采用可用的客户或顾问档案签名，传 `source=profile` 和对应 `owner=applicant` 或 `agent`。
 2. 本案已知签名图用 `source=case_file`、`file_id`。同申请跨表复用用 `mode=reuse_item_signature` 和 `source_item_id`、`source_stage`、`source_path`，省略 `source`。
