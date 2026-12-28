@@ -62,10 +62,43 @@ Start with `feedback_get` and the original reported result. Keep the selected ma
 
 - **Completed feedback:** report the saved outcome; do not repeat edits or reopen it merely to reproduce a test.
 - **Ordinary feedback:** after the required work and readback succeed, use `feedback_update(action="handle")` with the current integer expectedRevision, the actual result in handlingNote and the highest customer sequence actually read. A verified no-change conclusion may be closed with its evidence.
-- **Open structured proposals:** use `feedback_update(action="review_course_changes")`. Do not try ordinary handle, reply-and-resolve or closed as substitutes for the required review. Read the original proposals, source checks and full customer discussion together with the fresh courseReview. A proposal already matching saved data still needs a review conclusion; avoid a redundant separate resource update, but use the fresh preview revisions when submitting the review.
+- **Open structured proposals** require `feedback_update(action="review_course_changes")`. Read the original proposals, source checks, full customer discussion and fresh `courseReview`. If the changes were already saved, [check the linked saves first](#complete-a-saved-course-change). Never bypass review with `handle`, reply-and-resolve or `closed`.
 - **News** — Use the source link in `feedback_get` and inspect that article with `news_get`. Keep the original attachments on the feedback and apply the [news content review](news.md) to the draft and public attachments. Publish only with explicit authorization. For an existing publication or after `news_publish`, verify the matching article in CRM has `status=1`, no outstanding draft, the correct primary school when applicable, and all customer additions reviewed. If publication failed, the link is missing or verification is incomplete, keep the ticket open. Never create a duplicate.
   - When authorized to resolve the processed ticket, use `feedback_update` with `action=handle`, `status=resolved`, the checked `expectedRevision`, `seenSequence` and a handling note. Read back the result. Website sync may be pending, failed or unconfigured (`sync_not_configured`). Report that separately and avoid claiming the page is live. A feedback conflict or timeout calls for rereading the ticket and checking new messages before retrying only the feedback action. Do not republish or change infrastructure to resolve a ticket.
 - **Other specialized feedback:** preserve the existing immigration/contact review route; do not force it through generic course review or ordinary status resolution.
+
+### Complete a saved course change
+
+Start with `feedback_get({id})` for each ticket. Use `data.courseReview` as the preview. Check the original evidence, all customer messages and the actual outcome. A request to inspect or list tickets authorizes reads only. Never review your own submission.
+
+1. Check `preview.manualResolution` for verified saves. `resolution.state=saved_changes_verified` means the ticket still needs a decision. When the preview establishes the current values, avoid redundant course reads and never resave to generate proof. Retain any topic-specific checks such as verifying English scores.
+2. For `needs_year`, confirm the missing year from the evidence and check `preview.allowedYears`. Use `feedback_preview_course_changes({id, ...yearScope})` with `{year}` for a shared year or `{changeYears: {[changeId]: year}}` for individual proposals. Preserve known years. Use the new response's `data` as the preview. This read-only check needs no `candidates`. If the year is unclear, leave that ticket open.
+3. For an authorized resolution, require `canReview=true`, `canHandleManually=true` and `manualResolution.ready=true` on the same fresh preview. Use its UUID and hash together. Supply the ticket ID and a factual internal reason covering the evidence, scope and verified result even if `resolution.nextAction` omits them. Reuse exactly the year inputs from step 2, or use an empty `yearScope` if none were supplied.
+
+```js
+const saved = preview.manualResolution
+feedback_update({
+  id,
+  action: "review_course_changes",
+  requestId: saved.requestId,
+  review: {
+    decision: "handled_manually",
+    reason,
+    ...yearScope,
+    manualPreviewHash: saved.previewHash
+  }
+})
+```
+
+The hash belongs **inside `review`**. If a client rejects the top-level field, inspect `feedback_update` at `inputSchema.properties.review.properties.manualPreviewHash` and correct the nesting. Use the whole ticket's `manualResolution.previewHash`, never an item's candidate hash. Omit `selected`, `manualResults`, `expectedRevision` and `seenSequence` on this path. [Read back the outcome](#verify-the-review) before reporting completion.
+
+If `ready` is false, inspect `manualResolution.items` by `changeId`. For `needs_information`, verify the missing fields through candidate review. For missing, mismatched or ambiguous proof, check the actual linked save, company, course, year, changed fields and current values. Never pick the newest audit by default. Keep unresolved items open.
+
+### Other review decisions and explicit proof
+
+For reviews without `manualPreviewHash`, supply the latest preview's `expectedRevision`, the highest customer `seenSequence` actually read and a stable UUID `requestId` at the top level. Put `decision`, `reason`, `selected` and any previewed `year` or `changeYears` inside `review`.
+
+When automatic matching is unavailable and `canReview` and `canHandleManually` are both true, use `decision="handled_manually"` and `selected=[]` after verifying the actual maintenance and readback. If `requiresManualProof=true`, supply each verified `{changeId, auditId}` in `review.manualResults` from saves linked to this feedback via `feedbackIds:[id]`. Honor explicit proof exemptions for verified no-field outcomes. Never combine explicit proofs with `manualPreviewHash` or invent an audit ID.
 
 For structured review, `resolution.state=review_required` and writable preview items mean the API can accept a properly verified decision, not that the evidence has already been checked. Verify each selected proposal's exact course, year, audience, amount/basis or date against its source and current record. `sourceVerificationRequired` lists proposals not confirmed by the automatic source check; set sourceVerified=true only after actually verifying that selected source. A status-only request does not authorize changing a different price or other resource value.
 
@@ -77,20 +110,23 @@ Period rates keep their published unit and `extraAttrs.price_coverage`. Coverage
 
 Legacy `tuition` and whole-course itemised proposals retain the current preview's allowed paths. A first-year tuition proposal must retain the source's credit coverage and select the actual study option/fee record. A recurring annual price is not first-year evidence. Unsupported legacy fee columns require verified maintenance in the current resource editor, not a guessed replacement field. A school application fee is separate from course registration, and CRICOS `non_tuition_fee` is separate from itemised fees.
 
+Each selected item carries its actual `changeId` and unchanged `revisions`. For a supplemented selection, preview with `feedback_preview_course_changes` using `candidates:{changeId:{newValue,unknownFields,evidenceRefs,scopeConfirmed?}}`. This read-only preview leaves the original proposal intact. Return the unchanged candidate and its matching item `previewHash` in the selection. Candidates cannot change known school, course, year, audience or target identity. Refresh after changes to the candidate, evidence, messages, feedback or resource.
 
-Within existing explicit authorization, submit the appropriate review without asking for that same approval again. Use courseReview.expectedRevision, the actual read customer seenSequence, a stable requestId UUID and `review: {decision, reason, selected}`. Each selected item carries its actual changeId and unchanged revisions. A supplemented selection also carries its unchanged candidate and the matching `previewHash` from `feedback_preview_course_changes`. Preview with `candidates:{changeId:{newValue,unknownFields,evidenceRefs,scopeConfirmed?}}`; the call is read-only and must not create a draft or resource. The original proposal stays unchanged. Candidate/evidence edits, new customer messages, feedback changes or resource updates require a new preview. Candidates cannot change known school/course/year/audience/target identity. `adopted` includes every proposal; `partial` includes a nonempty proper subset and **also closes the whole ticket**, so first establish what happened to every unselected item. Supply `rejectedChanges:[{changeId,reason}]` for every unselected proposal. If an item still needs evidence or action, keep the report pending instead of using a partial decision to make it terminal. `rejected` records a verified non-adoption conclusion; `pending` records a need for further investigation and keeps the ticket open. Do not reject an otherwise supported proposal merely to make the status terminal.
-
-Use `handled_manually` with `selected=[]` only when the fresh preview permits it. Complete the real maintenance operation with `feedbackIds:[id]`, then read back the affected resource. Submit `manualResults:[{changeId,auditId}]` for each proposal that requires proof. The backend verifies the linked feedback, company, exact target and changed fields, plus the current saved state. A screenshot, an unrelated save, an unchanged save or a stale audit is not completion evidence. Preserve any explicit preview exemption for a verified no-field outcome; never fabricate an audit ID.
+`adopted` includes every proposal. `partial` includes a nonempty proper subset and **also closes the whole ticket**. Supply `rejectedChanges:[{changeId,reason}]` for every unselected proposal. If an item still needs evidence or action, keep the report pending. `rejected` records a verified non-adoption conclusion. `pending` records a need for further investigation and keeps the ticket open. Never use `partial` or `rejected` to bypass missing proof.
 
 Removal and clear operations are proposals, not direct review writes. Perform the actual authorized action in Web CRM and supply the verified save record for manual completion. The current package editor has no package deletion operation: keep course_package removal proposals pending, and never use an ordinary package save audit or raw database change as deletion proof. CRM MCP does not gain a deletion path. School-level fields and prerequisite short-course edits continue to use their existing maintenance entries and readback checks.
 
 Candidates may cite this feedback's actual messages, ready attachments or verified public links through `evidenceRefs`. Private attachment content stays private, and an attachment URL must not be promoted to a public source URL. Read the full cited messages; a claimed source or copied sequence is not proof of verification.
 
+### Verify the review
+
 When `resolution` lists blockedChanges, explain the exact per-item reason and pursue only the permitted missing work. Do not choose an arbitrary allowed year, move a 2025 proposal to 2026, invent a day for a month-only intake, equate an annual fee with a whole-course fee, or replace a scoped study-option/fee record with a generic one. canHandleManually=false must remain a boundary. One blocked ticket does not stop other independent tickets whose evidence and authorization are complete. Report verified resolutions, saved-but-unresolved work and concrete blockers separately; do not imply that every ticket has the same failure.
 
-`structured_review_required` is a workflow requirement, not a stale version: read feedback_get again and proceed to its structured-review route. `revision_conflict` requires rereading and reconciling actual changes, not copying newer version numbers into the same decision blindly. Follow a returned nextAction only within current authorization and capabilities. On an uncertain review result, read back first; retry an identical submission with its original requestId and complete payload, and use a new UUID only for a changed decision. An unavailable preview or forbidden response is not a reason to loop on generic resolution. If review_course_changes is absent from the loaded tool definition, report that precise discovery mismatch and request a tool refresh; do not invent the action or claim that the live service lacks it.
+- For `structured_review_required`, reread `feedback_get` and follow the structured review route. For `review_preview_changed` or `revision_conflict`, reread the ticket and messages, reconcile changes and preview again with the verified scope. Discard stale proof. Use the new preview's UUID and hash for a fresh automatic review.
+- If the result is uncertain, read back first. Retry only the identical payload with the original `requestId`. Never reuse a UUID for different content.
+- If the loaded definition truly lacks the action or nested field, report the specific client limitation and refresh tool discovery where possible. Check whether the [explicit proof route](#other-review-decisions-and-explicit-proof) is available and fully verified. Respect permission denials. An unavailable field in one client cannot establish a server-wide limitation.
 
-After review, reread feedback_get and any resource changed by the review. Confirm the actual terminal status, structured_review decision, selectedChangeIds and auditIds. Notification delivery is a separate asynchronous result. If the user authorized only investigation, stop at the concrete review plan; review/closure can affect shared data and create the existing resolution notification.
+After review, reread `feedback_get` and any resource changed by the review. For saved changes, confirm `status=resolved` and `structured_review.decision=handled_manually` with the relevant audit IDs. For other decisions verify the actual status, decision, selected change IDs and audit IDs as applicable. Notification delivery is asynchronous and separate.
 
 Feedback revision and resource revision are independent. `feedback_update` action omitted/handle retains the original internal handling operation and has no idempotency key. After a timeout, read status and handling_records to determine whether it saved; do not retry blindly or overwrite another person's handling. Resource writes still use stable idempotency keys, and version conflicts require reviewing differences again.
 
@@ -100,7 +136,7 @@ Example: “Investigate this feedback and correct the course if it is wrong” p
 
 ## Reply and follow up with the same tools
 
-There are still four feedback tools; discussion reading is part of feedback_get and actions are branches of feedback_update. Use only capabilities actually discovered from the current connection. A previously installed client may need tool discovery refreshed after the service changes.
+Read discussions with `feedback_get` and use the actions exposed by `feedback_update` for this connection.
 
 - action omitted/handle: use expectedRevision and status, with handlingNote and associations as needed. Resolving/closing requires explicit seenSequence (0 when there are no customer supplements); finishing acknowledges that checked sequence. Explicit waitingFor changes require the current seenSequence and a handling explanation; waiting for customer/external acknowledges that sequence without completing the ticket.
 - action=reply: only for an authorized customer reply on a member ticket; requires nonblank content (at most 10000 characters), requestId (UUID), and seenSequence. Default resolve=false keeps the status. To ask a question and wait atomically, set waitingFor=customer (or external) and pass current expectedRevision; omit resolve. The waiting change is audited and versioned. To reply and resolve atomically, set resolve=true and pass the current expectedRevision; do not also set waitingFor. This branch accepts no handlingNote/status/association fields; expectedRevision is used when resolve=true or waitingFor is specified. Anonymous tickets remain one-way. A handling or investigation request alone does not authorize sending a customer message.
@@ -204,7 +240,7 @@ A plan with `evidenceType: private_vet_default` is One U Education's default for
 
 Within an authorized edit, use `school_payment_rules_update` for shared school rules. Use `manual_payment_plan_save` for a structured course year and `course_update` for legacy course parameters or manual lists. Use the returned revision, a stable idempotency key, the feedback ID and an explanatory reason. Follow the exact exposed schema. Read back the saved resource and its preview before resolving the report. A rule edit does not automatically replace existing manual lists. `course_payment_plan_use_school_rule` requires explicit agreement to replace the exact course/year/audience manual list, a nonempty conversionBasis from a fresh saved-rule preview, complete amounts and no unallocated fees. Keep unresolved evidence, missing quotes and cross-card integration unfinished; never clear manual records to make a preview appear complete.
 
-For a manual handling outcome, follow the structured completion route above: after verified maintenance and canHandleManually=true, use review_course_changes with handled_manually and selected=[]. The resource write and the feedback outcome are separate operations. A screenshot of an editor or a passing calculator test does not establish that a feedback ticket has been closed. Verify the final public read and feedback status. Private school correspondence remains in internal consultation notes, not public payment evidence.
+After verified maintenance, follow the [saved change review](#complete-a-saved-course-change). Verify the final public read and feedback status separately. Keep private school correspondence in internal consultation notes and out of public payment evidence.
 
 ### First payment by entry mode
 

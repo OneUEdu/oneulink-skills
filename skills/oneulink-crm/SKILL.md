@@ -13,7 +13,7 @@ Resolve exact identifiers from query results, never from guessed names. Clarify 
 
 Check the relevant reference and live tool capabilities before promising an operation. If a requested capability is unavailable, explain that boundary directly instead of announcing that you will perform it.
 
-For feedback completion, read [the feedback workflow](references/feedback.md#structured-proposals-and-completion-routing). Use the returned `resolution` and original evidence to choose the existing handling, structured-review or news-publication route. A generic status update does not complete an unreviewed proposal. Continue independent, verified work within the employee's existing authorization when another item is blocked; report the concrete remaining work per ticket.
+For website feedback, read [the completion workflow](references/feedback.md#structured-proposals-and-completion-routing) and follow `feedback_get`'s `resolution` after checking the evidence. For [course changes already saved](references/feedback.md#complete-a-saved-course-change), check `manualResolution` before editing again or collecting audit IDs. When ready and authorized, use `feedback_update` with `action=review_course_changes` and **`review.manualPreviewHash`**. A status update cannot replace this review. Continue verified, authorized work on independent tickets and report each remaining blocker.
 
 Before saving or publishing any news, apply the [news content review](references/news.md). Never publish wording that says a student can skip classes or only needs to submit assignments, offers to do coursework, describes switching to another course after the visa is granted, or comes from source text marked for advisers only.
 
