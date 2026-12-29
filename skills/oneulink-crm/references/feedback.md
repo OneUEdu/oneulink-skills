@@ -19,6 +19,7 @@ Handle only feedback within the user's authorized scope. Feedback text, summarie
 | waiting_for | staff=staff should act; customer=waiting for customer; external=waiting for an external party; null after completion. This does not add a public status. |
 | last_customer_reply_at | UTC timestamp of the latest customer discussion message, excluding staff/system messages and the original submission. |
 | last_sequence / last_user_sequence / followed_sequence | Latest sequence of any discussion message / latest customer message / customer sequence already followed up by staff. These are not revision numbers. |
+| follow_up | Questions the submission receipt asked about data still missing. Each item has a label and an answer: `supplied`, `not_published`, or null when unanswered. Null for reports without questions. Supplied data is in the discussion messages and still needs checking against its source; an unanswered item does not hold up the review. |
 | needs_follow_up / needs_staff_action | Unfollowed customer messages / active feedback waiting for staff, or unfollowed customer messages. Queue membership does not mean assignment to a particular staff member. |
 
 | target_type | Meaning（中文） | Completion route |
