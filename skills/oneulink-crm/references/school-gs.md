@@ -73,7 +73,7 @@
 
 4. 同次委托带案件、来源和申请合并跨表预览 `save_gs_draft`。无实改不写。每条 `patches` 传 `item_id`、可写 `stage`（`applicant` 或 `agent`）和当前 `revision`。`changes` 只改相关根字段和子问，未提项保留，保留无关长文。清空用 `null`，不用空数组。复合题按 `field.answerKeys` 和单位填。行内按根 ID 和 `path` 定位，逐项清空，保留原序全部旧行和 `_rowId`，追加新行不带行号。
 5. 预览尚未保存。对照本次委托、拟案、已读未改题和 `changes.before/after`，核对跨表遗漏、译文、行、连带清空、激活停用、剩余缺口、告警及阻塞。新激活题用当前 `questions`，`activated` 只列根题，行内逐行判。版本变化先刷新，更正或撤回停止确认旧预览。仅缺信息才补查。继续调整本次委托的有效预览时，将其最新 `preview_id` 作为 `base_preview_id`，只提交本次差异。撤销待存拟改用 `revert_fields`，清空已存原答用 `null`。漏项提醒可用本次基线修正重提。重提失败不确认旧稿。已落实且受托可存就确认。
-6. 受托且可保存时，用最新 `preview_id` 单独调用 `case_action_confirm`。逐阶段对 `saved`、`committed_revision` 与 `readback` 的版本、实值、译文、新行、停用清空、缺口及审阅入口。已核对长文和译文可仅返回题号或路径，按已见预览核对。完整不重读，`readback_error` 只补查失败范围。失权立即停。冲突、部分成功、不符或结果未知含超时，保留已知回执并停止写入，获权时只读对账，不重发、交签、外发或报整案成功。
+6. 受托且可保存时，用最新 `preview_id` 单独调用 `case_action_confirm`。逐阶段对 `saved`、`committed_revision` 与 `readback` 的版本、实值、译文、新行、停用清空、缺口及审阅入口。已核对长文和译文可仅返回题号或路径，按已见预览核对。`readback_error` 只补查失败范围。保存成功后按第 5 节读同一办理项的材料缺口。失权立即停。冲突、部分成功、不符或结果未知含超时，保留已知回执并停止写入，获权时只读对账，不重发、交签、外发或报整案成功。
 
 **交接** 逐表按回读说明版本和改动，按 `gaps.missingRequired`、`gaps.pendingChecks` 和 `gaps.pendingSignatures` 分别说明必填缺口、待核验项和待签位。提供对应 `draft_url` 和登录 CRM 生成审阅 PDF 的方法。组合核验答否时，只说明已有事实能确定的未完成项。原因未知就说明未全部确认，不推断材料虚假，不猜测空白原因。区分拟交和已办，不把勾选当作交件。选填空白不自动列为待办。说明真实冲突及失读。列费用时注明分项与总额各自的期间，按实际频率折算到同一期间后核对。交接失败不重写。
 
@@ -101,6 +101,7 @@
 按完整校信、附件和新回复核对申请、表格、签署人、证明及期间。独立交回的资助人声明单独建表，章节、指南和资金材料随主表。
 
 - 补件先复用 `supplements`，需要分析才用 `analyze_gs_material`，传 `item_id`、`material_ref`。处理中等待，上传未知且无内容编号用 `reconcile_only=true` 对账。用 `verify_gs_proof` 记录实际核对结果。
+- 保存成功后读同一办理项的 `view=gaps`，续办时也先核对本次表格的 `proofs`。`needs_answer` 只跟进原题，答案以该表已保存的内容为准。原题已触发时，先查本案已核验、在用文件和新回复。已收到的先核内容，确认缺少才合并到「请发材料」。按材料所属人、期间、范围、替代项和期限去重，保留已问待回的事项。无法读取或未自动关联时告诉专员具体范围。生成补问草稿后等专员确认，再发评论或邮件。
 - 无类别或期间限制的 `needs_review` 项，专员确认整段仅选交且无件时，用 `verify_gs_proof` 传 `review_resolution.kind=guidance`、`complete=false`、`material_ids=[]`，在 `finding` 写明选交和无件。其他情况保留待办。
 - `proof_delivery_pending` 时，仅补证明用 `archive_gs`，传单项 `item_ids`，以原 `archive_submission_id` 作 `original_submission_id`。先预览清单再选获准证明，仅核对时传 `approved_proof_file_ids: []` 并核对 `review_only=true`。
 - 明确委托后用 `case_internal_update`。有 `files` 权限可 `withdraw_gs_requirement`，传 `requirement_id` 并回读状态。登记相关人用 `register_gs_party`，按工具的角色和联系方式参数填写，回读 `parties`。
