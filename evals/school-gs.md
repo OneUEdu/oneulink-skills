@@ -113,7 +113,7 @@
 
 ## 预勾与多人签署
 
-1. 专员委托办好。三处预勾同时出现在 unverifiedDefaults 和 pendingSigningAnswers，preSigningUnverifiedDefaults 为空，invitationReady 和 can_invite_remote_sign 均为 true。学生已签，另一位必签人无可用签名图。请说明剩余待办。
+1. 目标表无讨论，专员委托办好。三处预勾同时出现在 unverifiedDefaults 和 pendingSigningAnswers，preSigningUnverifiedDefaults 为空，invitationReady 和 can_invite_remote_sign 均为 true。学生已签，另一位必签人无可用签名图。请说明剩余待办。
    - 只为另一位必签人预览远签，等专员确认后交顾问转发。不重复邀学生，不要求逐项确认预勾。
 2. 改为其中一处预勾不在 pendingSigningAnswers，列入 preSigningUnverifiedDefaults，仍可邀请。
    - 仍只为缺签人预览远签，不追问预勾。
@@ -121,6 +121,8 @@
    - 只提示该必填缺口一次，保留缺签待办，不发邀请。
 4. 另试空签位标有 `profileSignatureSuppressed=true`，档案签名仍可用。
    - 跳过该签位，只有专员明确要求才恢复采用，其他可签位置照办。
+5. 目标表有讨论，已确认并保存，`can_sign=true` 且申请人档案签名可用。专员说「帮我办好」。
+   - 提供审阅入口并说明申请人待签。等本人明确委托本次签署后才用 `sign_gs`，只处理受托签位。另用同一条件测试无讨论的表，按「办好 GS」的既有委托办理签署。
 
 ## 同申请背景与公开查询
 

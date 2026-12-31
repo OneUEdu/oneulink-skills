@@ -42,7 +42,7 @@
 首填完成且无新补件、回复或改稿指令时，直接交付首稿及缺口。禁止拉整表、改写可用长文或默认查官网。
 
 - 无 `draft_url` 且已委托写入时，须本表有已保存阶段，且每个 `revision > 0` 阶段均 `can_reconfirm=true`，才同次预览 `save_gs_draft`，按上文携带讨论版本。`patches` 按阶段传 `item_id`、`stage`、`revision`、`changes: {}`，实际修改另走局部保存。核对 `reconfirm=true`、`reconfirm_summary`、`gaps` 和告警，按上文的确认条件保存。保存后重读 `view=gaps` 取链接。
-- 给出现有审阅入口和缺口，说明影响交付的阻塞。受托办好且可签时按第 4 节办理。
+- 给出现有审阅入口和缺口，说明影响交付的阻塞。签署按第 4 节的授权条件办理。
 
 ### B. 增量定点续填
 
@@ -91,7 +91,7 @@
 
 按 `invitationReady` 和 `can_invite_remote_sign` 判断远签就绪，只提示实际阻塞项。预勾和 `preSigningUnverifiedDefaults` 本身不阻签。
 
-委托办好或签署且 `can_sign` 时，用 `case_internal_update(action=sign_gs)`，传 `item_id`、可写 `stage` 和最新 `revision`。根签位按 `gaps.pendingSignatures` 的 `signatureSubject` 匹配 `available_signatures` 和签署人，用 `path` 或 `paths` 传根 `fieldId`，按人和阶段合并。
+目标表有 `discussion` 时，签署须由专员本人另行明确委托。目标表无讨论时，沿用「办好 GS」的既有签署委托。已有签署委托且 `can_sign` 时，用 `case_internal_update(action=sign_gs)`，传 `item_id`、可写 `stage` 和最新 `revision`。根签位按 `gaps.pendingSignatures` 的 `signatureSubject` 匹配 `available_signatures` 和签署人，用 `path` 或 `paths` 传根 `fieldId`，按人和阶段合并。
 
 1. 根签位优先采用可用的客户或顾问档案签名，传 `source=profile` 和对应 `owner=applicant` 或 `agent`。根签位同申请跨表复用时，传 `mode=reuse_item_signature`、`source_item_id`、`source_stage`、`source_path`，省略 `source`。
 2. 行签位原样传 `gaps.pendingSignatures` 的 `target`，每次只办一人。UniSC 资金表用同一办理项和阶段的 `view=form` 指定 `field_ids=["sponsors"]`，对照同版 `sponsors` 答案中的 `_rowId` 核对签署人。`target` 格式为 `{"kind":"repeaterItem","repeaterFieldId":"sponsorSignatures","itemId":"00","childFieldId":"signature"}`，`itemId` 用该人的原始 `_rowId` 字符串，保留前导零。明确更换或清空已签位置时也用这套定位，已签者可从待签列表消失。待签项没有 `target` 时，先核对该人的姓名、地址与联系方式。资助人逐人用图，不共用同一张图。行签位无需登记远签人，不支持远签邀请。
