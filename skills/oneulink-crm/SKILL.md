@@ -1,11 +1,11 @@
 ---
 name: oneulink-crm
-description: Work on OneULink CRM cases, notes, documents, workflow changes, invoices and email with approval; find schools and courses, review major options, fees, intakes, language pathways and course planning evidence, edit permitted records and handle website feedback.
+description: Work on OneULink CRM cases, school GS (Genuine Student) preparation, follow-up and archiving, notes, documents, workflow changes, invoices and email with approval; find schools and courses, review major options, fees, intakes, entry requirements, language pathways and course planning evidence, edit permitted records and handle website feedback.
 ---
 
 Use the tools actually exposed by the `oneulink-crm` MCP connection; the host may prefix their names. The host manages connection setup and sign-in. Use the user's intended environment; the production endpoint is https://mcp.oneulink.com/mcp/channel. If disconnected or setting up a new client, read [connection setup](references/setup.md) and use the host's MCP configuration and login flow rather than reading token files or asking the user to paste tokens.
 
-For routine case work, start with the relevant case tool. For other OneULink CRM tasks, after reconnecting, or when resolving an identity mismatch, call `crm_context` to establish the current account, company, environment, and effective permissions. Use the tools exposed for that account. Share account and environment details when the user asks, after a new connection, or when resolving an identity mismatch. For routine business requests, lead with the requested result. This endpoint is bound to OneULink; it has no company-switching operation, and switching companies in the website does not change the MCP identity. Public school and course fields are shared with the website. Consultation notes stay inside OneULink and follow the existing resource permissions; OneUEdu MCP does not return them. Read the relevant school/course reference before editing notes, and the feedback reference when handling a report.
+For routine case work, start with the relevant case tool. For other OneULink CRM tasks, after reconnecting, or when resolving an identity mismatch, call `crm_context` to establish the current account, company, environment, and effective permissions. Use the tools exposed for that account. Share account and environment details when the user asks, after a new connection, or when resolving an identity mismatch. For routine business requests, lead with the requested result. Use the authorized company and service profile. Switching companies on the website does not change the MCP identity. For an agency's own school GS case, follow [the GS workflow](references/school-gs.md) before looking up the case. The agency profile only exposes authorized school GS operations. Public school and course fields are shared with the website. Consultation notes stay inside OneULink and follow the existing resource permissions; OneUEdu MCP does not return them. Read the relevant school/course reference before editing notes, and the feedback reference when handling a report.
 
 For OneULink case progress, comments, files or actions, resolve the CRM case with `case_find`. Never use a task tracker to resolve a CRM case number, including when the requested CRM action is unavailable. Task-tracker tools apply only when the employee asks about a task card.
 
@@ -33,6 +33,7 @@ For ordinary queries, start with the tool's field descriptions. Load the relevan
 
 | Task | Reference |
 | --- | --- |
+| Agency-owned or Channel school GS (Genuine Student) requirements, evidence, English drafts, follow-up, signature invitations and archiving | [Prepare school GS](references/school-gs.md) |
 | Channel case progress, customer basics, forms, messages, visa results, partner visa evidence or files | [Read cases](references/cases.md) |
 | Case notes or replies (visible to the agency), pending/read/mute status, attachments, email, steps, file changes or invoices | [Case operations](references/case-operations.md) |
 | School closure/reopening, names, descriptions, application fees, English requirements, tags, consultation notes | [Schools](references/schools.md) |
