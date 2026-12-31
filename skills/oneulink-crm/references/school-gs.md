@@ -17,7 +17,7 @@
 
 复用当前有效表。按申请读 `options=1`，以 `requirements` 按 `requirement_id` 或 `kind` 查表，核对 `resolutions` 的学校、版次和交回范围。明确缺表且有可信空白原件才预览 `request_gs_import`，带 `reference_id` 和适用的要求 ID。跨案只复用公共模板。
 
-用 `case_action_preview` 预览，确认时用最新 `preview_id` 调 `case_action_confirm`。已委托建表、保存或更新事实，核对可执行后主动确认，无需再请示。归档见第 4 节，其他预览须专员确认。
+用 `case_action_preview` 预览，确认时用最新 `preview_id` 调 `case_action_confirm`。已委托建表或更新事实，核对可执行后可直接确认。保存按第 3 节，归档按第 4 节，其他预览须专员确认。
 
 - `matched` 后逐项 `prepare_gs`。传申请 `revision`、`kind`、`definition_id`、`release_id`、所选 `material_ids`（可为 `[]`），沿用适用的 `requirement_id`、`attachment_version`、`generation`、`edition`、非空 `outputs` 和本次匹配的事实参数。确认后重读。
 - `verified_facts` 按申请补录客户或专员的明确说明，依据可选。单项查表的临时值建表预览需重传，批量查表不带补录。仅 `update_gs_facts` 可逐键传 `null` 撤回。已更新仍须查各表同步结果。按材料主体区分本人、伴侣和子女，供件适用、是否随附、核销和签署分别处理。
@@ -32,15 +32,16 @@
 ### 接续专员评论或回信
 
 - 用本人授权，按指定申请和办理项读 `case_read(section=gs, view=gaps, application_id, item_id)`。在对应 `items[].discussion` 核对提问、本人评论或回信、附件摘要和处理状态。按 `proposal` 摘要说明拟改、依据及剩余缺口，沿用仍有效的拟改并纳入本次更正。私密附件可支持答题，正式收件和核验仍走案件材料流程。
-- 专员可直接回原通知邮件或在 CRM 原讨论中用自然语言答复，也可只附文件。收到资料后续填，保存与邀签分别以当前会话中的本人委托为准。需要澄清归属时回原追问。只展示当前获权内容，使用登录 CRM 的审阅入口。失权时停止，手机没有本人授权时仍可在网页办理。
+- 专员可直接回原通知邮件或在 CRM 原讨论中用自然语言答复，也可只附文件。资料回复只委托续填。需要澄清归属时回原追问。只展示当前获权内容，使用登录 CRM 的审阅入口。失权时停止，手机没有本人授权时仍可在网页办理。
 - 保存和邀签预览带 `discussion_versions=[{item_id, version}]`。每个实际目标有讨论时恰好传一次，原样使用刚核对的 `items[].discussion.version`。保存含 `base_preview_id` 继承的表，邀签按 `signing_targets` 的办理项去重。无讨论的目标省略对应条目，全无讨论时省略该参数。读取失败先处理读取问题。
-- 有有效资料在处理中时先等本轮结果。`revision_conflict`、新回复或补件后重读相关办理项，按新资料重新核对候选和差异，再预览。旧拟改与旧预览不能套用新版本。换端或过期时重读并用当前本人授权重新预览。在预览回执的 `expires_in` 内确认，只用本端新核对的 `preview_id` 及适用的告警确认参数。
+- 受托保存或邀签时，只要本次预览有一个目标带讨论，就向专员本人展示该预览的实际改前改后或邀签范围。原样保存展示本版复核摘要。保存和邀签分别等待本人对该预览明确确认，再执行。受托保存且本次各目标均无讨论时，助手核对后按原流程确认。
+- 有有效资料在处理中时先等本轮结果。`revision_conflict`、新回复或补件后重读相关办理项，按新资料重新核对候选和差异，再预览。旧拟改与旧预览不能套用新版本。换端或过期时重读并用当前本人授权重新预览。重做有讨论的预览后，展示新版并重新取得本人确认。在预览回执的 `expires_in` 内，用本端该次预览的 `preview_id` 及适用的告警确认参数。
 
 ### A. 首稿直出
 
 首填完成且无新补件、回复或改稿指令时，直接交付首稿及缺口。禁止拉整表、改写可用长文或默认查官网。
 
-- 无 `draft_url` 且已委托写入时，须本表有已保存阶段，且每个 `revision > 0` 阶段均 `can_reconfirm=true`，才同次预览 `save_gs_draft`，按上文携带讨论版本。`patches` 按阶段传 `item_id`、`stage`、`revision`、`changes: {}`，实际修改另走局部保存。核对 `reconfirm=true`、`reconfirm_summary`、`gaps` 和告警，确认后重读 `view=gaps` 取链接。
+- 无 `draft_url` 且已委托写入时，须本表有已保存阶段，且每个 `revision > 0` 阶段均 `can_reconfirm=true`，才同次预览 `save_gs_draft`，按上文携带讨论版本。`patches` 按阶段传 `item_id`、`stage`、`revision`、`changes: {}`，实际修改另走局部保存。核对 `reconfirm=true`、`reconfirm_summary`、`gaps` 和告警，按上文的确认条件保存。保存后重读 `view=gaps` 取链接。
 - 给出现有审阅入口和缺口，说明影响交付的阻塞。受托办好且可签时按第 4 节办理。
 
 ### B. 增量定点续填
@@ -79,8 +80,8 @@
 <!-- gs-draft:end -->
 
 4. 有实改且受托试填或保存时，带案件、来源和申请合并预览 `save_gs_draft`，按实际目标带讨论版本。无实改的原样核对见 A 段。每条 `patches` 传 `item_id`、可写 `stage`（`applicant` 或 `agent`）和当前 `revision`。`changes` 只改相关根字段和子问，未提项保留，保留无关长文。清空用 `null`，不用空数组。复合题按 `field.answerKeys` 和单位填。行内按根 ID 和 `path` 定位，逐项清空，保留原序全部旧行和 `_rowId`，追加新行不带行号。
-5. 预览尚未保存。对照本次委托、拟案、已读未改题和 `changes.before/after`，核对跨表遗漏、译文、行、连带清空、激活停用、剩余缺口、告警及阻塞。新激活题用当前 `questions`，`activated` 只列根题，行内逐行判。版本变化先刷新，更正或撤回停止确认旧预览。仅缺信息才补查。继续调整本次委托的有效预览时，将其最新 `preview_id` 作为 `base_preview_id`，只提交本次差异，并按原基线对应的讨论版本带齐继承目标。撤销待存拟改用 `revert_fields`，清空已存原答用 `null`。漏项提醒可用本次基线修正重提。重提失败不确认旧稿。已落实且受托可存就确认。
-6. 受托且可保存时，用最新 `preview_id` 单独调用 `case_action_confirm`。逐阶段对 `saved`、`committed_revision` 与 `readback` 的版本、实值、译文、新行、停用清空、缺口及审阅入口。已核对长文和译文可仅返回题号或路径，按已见预览核对。`readback_error` 只补查失败范围。保存成功后按第 5 节读同一办理项的材料缺口。失权立即停。冲突、部分成功、不符或结果未知含超时，保留已知回执并停止写入，获权时只读对账，不重发、交签、外发或报整案成功。
+5. 预览尚未保存。对照本次委托、拟案、已读未改题和 `changes.before/after`，核对跨表遗漏、译文、行、连带清空、激活停用、剩余缺口、告警及阻塞。新激活题用当前 `questions`，`activated` 只列根题，行内逐行判。版本变化先刷新，更正或撤回停止确认旧预览。仅缺信息才补查。继续调整本次委托的有效预览时，将其最新 `preview_id` 作为 `base_preview_id`，只提交本次差异，并按原基线对应的讨论版本带齐继承目标。撤销待存拟改用 `revert_fields`，清空已存原答用 `null`。漏项提醒可用本次基线修正重提。重提失败不确认旧稿。
+6. 按本节的确认条件，用最新 `preview_id` 单独调用 `case_action_confirm` 保存。逐阶段对 `saved`、`committed_revision` 与 `readback` 的版本、实值、译文、新行、停用清空、缺口及审阅入口。已核对长文和译文可仅返回题号或路径，按已见预览核对。`readback_error` 只补查失败范围。保存成功后按第 5 节读同一办理项的材料缺口。失权立即停。冲突、部分成功、不符或结果未知含超时，保留已知回执并停止写入，获权时只读对账，不重发、交签、外发或报整案成功。
 
 **交接** 逐表按回读说明版本和改动，按 `gaps.missingRequired`、`gaps.pendingChecks` 和 `gaps.pendingSignatures` 分别说明必填缺口、待核验项和待签位。提供对应 `draft_url` 和登录 CRM 生成审阅 PDF 的方法。组合核验答否时，只说明已有事实能确定的未完成项。原因未知就说明未全部确认，不推断材料虚假，不猜测空白原因。区分拟交和已办，不把勾选当作交件。选填空白不自动列为待办。说明真实冲突及失读。列费用时注明分项与总额各自的期间，按实际频率折算到同一期间后核对。交接失败不重写。
 
@@ -95,7 +96,7 @@
 1. 根签位优先采用可用的客户或顾问档案签名，传 `source=profile` 和对应 `owner=applicant` 或 `agent`。根签位同申请跨表复用时，传 `mode=reuse_item_signature`、`source_item_id`、`source_stage`、`source_path`，省略 `source`。
 2. 行签位原样传 `gaps.pendingSignatures` 的 `target`，每次只办一人。UniSC 资金表用同一办理项和阶段的 `view=form` 指定 `field_ids=["sponsors"]`，对照同版 `sponsors` 答案中的 `_rowId` 核对签署人。`target` 格式为 `{"kind":"repeaterItem","repeaterFieldId":"sponsorSignatures","itemId":"00","childFieldId":"signature"}`，`itemId` 用该人的原始 `_rowId` 字符串，保留前导零。明确更换或清空已签位置时也用这套定位，已签者可从待签列表消失。待签项没有 `target` 时，先核对该人的姓名、地址与联系方式。资助人逐人用图，不共用同一张图。行签位无需登记远签人，不支持远签邀请。
 3. 本案已知且对应本人的签名图用 `source=case_file` 和 `file_id`。行签位也可用本次已提供的图片，沿用 `source=uploaded` 或 `drawn` 和 `image`。签名图只用于获权签署请求，交接仅报告签署结果。
-4. 根签位无图或专员选择远签时，先核对保存稿和实际签署人。按 `signing_targets` 预览 `invite_gs_signature`，逐人传 `item_id`、`recipient_id`，有候选时加 `field_id`。缺少适用候选时说明哪位待签。仅获邀签委托时用独立邀签。若同时获准预览渠道补问，可用含 `signing_targets` 的 `publish_gs_comment`，不附稿传 `draft_item_ids: []`。两种预览均按实际签署目标传第 3 节的讨论版本，即使独立邀签的 `changes.items=[]`。列明收件顾问、每人的签署范围与内容，说明链接最长 30 天且受表格及签署任务实际期限限制。专员单独确认本次预览后，顾问按原流程逐人转发。投递未知时只查 `view=delivery` 的原结果。代理签名和盖章由有权经办人分别按原流程办理。
+4. 根签位无图或专员选择远签时，先核对保存稿和实际签署人。按 `signing_targets` 预览 `invite_gs_signature`，逐人传 `item_id`、`recipient_id`，有候选时加 `field_id`。缺少适用候选时说明哪位待签。仅获邀签委托时用独立邀签。若同时获准预览渠道补问，可用含 `signing_targets` 的 `publish_gs_comment`，不附稿传 `draft_item_ids: []`。两种预览均按实际签署目标传第 3 节的讨论版本，即使独立邀签的 `changes.items=[]`。按本版预览列明收件顾问、每人的签署范围与内容，说明链接最长 30 天且受表格及签署任务实际期限限制。专员本人明确确认该次邀签预览后再执行，顾问按原流程逐人转发。投递未知时只查 `view=delivery` 的原结果。代理签名和盖章由有权经办人分别按原流程办理。
 
 跳过 `profileSignatureSuppressed=true` 的签位，专员明确要求重新采用时才恢复。根签位跨角色用同图，以及任一签位的覆盖或清空（`clear=true`）均须专员明确指示。普通改稿保留签名。每次签署写入后重读 `view=gaps`，核对对应签位及最新 `revision`，再办理下一人。交接提供最新 `draft_url`，登录 CRM 可生成审阅 PDF。
 
