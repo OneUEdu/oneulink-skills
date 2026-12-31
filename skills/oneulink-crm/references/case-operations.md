@@ -50,9 +50,12 @@ Reuse the same preview ID for a retry authorized by the employee. If confirmatio
 
 ## Immi draft changes
 
-For an explicit instruction to start or change an Immi draft, read `immi_tasks` first. Use the employee's own instructions and, for an existing draft, the matching original task `id` and observed `data.revision`. If a newer input is unresolved, explain its state before suggesting a retry. If the outcome is unknown, check the original operation before retrying. An authorized retry of the same request must reuse the original request ID and identical arguments. On a version conflict, read again without replaying the change.
+For an explicit instruction to start or change an Immi draft, read `immi_tasks` first. Use the employee's own instructions and, for an existing draft, the matching original task `id` and observed `data.revision`. Resume or retain a manual value only on explicit instruction. If a newer input is unresolved, explain its state before suggesting a retry. If the outcome is unknown, check the original operation before retrying. An authorized retry of the same request must reuse the original request ID and identical arguments. On a version conflict, read again without replaying the change.
 
-On Channel use `case_internal_update` with `case_id`, `action=immi_task`, `expected_version` from the case read's `version`, `request_id` and `text`. For an existing draft include `task_id` and `task_version`. On an agency connection use the exposed `action_execute` with `companyId`, `caseId`, `action=immi_task`, `requestId` and `changes.text`. For an existing draft include `changes.taskId` and `changes.taskVersion`. Omit `expectedVersion` for the agency draft action. Resume or retain a manual value only on explicit instruction.
+Use the matching option's `visaType` as the write value. For example, the option labelled `820 申请人 Stage 1` returns `820 Partner Visa`.
+
+- On Channel use `case_internal_update` with `case_id`, `action=immi_task`, `expected_version` from the case read's `version`, `request_id`, `text` and `visa_type` from `details.options[].visaType`. For an existing draft also include `task_id` and `task_version`. The `visa_type` must match the original draft.
+- On an agency connection use the exposed `action_execute` with `companyId`, `caseId`, `action=immi_task`, `requestId` and `changes.text`. For a new draft include `changes.visaType` from `options[].visaType`. For an existing draft include `changes.taskId` and `changes.taskVersion`. CRM takes the visa type from that task, and any supplied `changes.visaType` must match it. Omit `expectedVersion` for the agency draft action.
 
 Follow an agency delivery hint only when the employee explicitly asks to send the matching review copy. Sending requires a `send_immi_review` preview and explicit confirmation of that preview. Draft work carries no authorization for delivery, handover, payment or lodgement.
 
