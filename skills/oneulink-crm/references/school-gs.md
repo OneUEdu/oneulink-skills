@@ -116,11 +116,18 @@
 - 渠道补问用 `publish_gs_comment`，传 `content`、回复引用和草稿范围。已答问题不重复问。专员核对可见对象、正文、译文和收件人，并通过 `attachments[].preview_url` 核对本次附件，再发同版并查投递结果。
 - 更正或重开用 `correct_gs` 预览 `item_id`、`reason`，展示取消的邀请和更正方式，专员确认后重读。整件局部更正用 `preserved_item_id` 保留未改部分及原回执，新交列表只含新交件。
 
-## 6. 渠道评论与邮件回复
+## 6. 渠道评论与学校原信回复
 
-仅渠道连接使用[案件操作](case-operations.md#attachments-and-email)的邮件与附件流程。
+渠道连接使用[案件操作](case-operations.md#attachments-and-email)的邮件与附件流程。
 
 - 顾问评论用 `attach_existing_files`，邮件用 `send_email`。Web 评论可直接选归档件。`reply_comment_id` 仅关联案件评论。
 - 回复学校时，从 `view=materials` 的原信取 `source_id`，以十进制字符串传 `reply_mail_id`。原信须有可用 Message-ID 与获准回复地址，省略 `recipient_id`、`subject`、`reply_comment_id`。
 - 附归档件需 `files` 权限。`gs_pdfs` 每项用获准归档件的 `application_id`、`item_id`、`candidate_id`、`sha256`，与 `file_ids` 合计最多 10 件。
 - 顾问评论与学校回信分别预览和确认。
+
+自办 GS 办理继续用 `/mcp/channel`。回复学校原信时，用本人另获授权的通用 Agent `/mcp/agent`，保持同一公司和代理原案。
+
+1. 用 `case_read(section=inbox)` 读取原信，将 `mailId` 与 GS 原信的 `source_id` 核对后，作为十进制字符串 `replyMailId` 调用 `action_options(action=send_email)`。评论号只用于评论。归属不明先核对，空 `archivedPdfs` 表示本申请无可选正式件。选项缺失或读取失败时说明选件受阻。
+2. 用 `action_preview(action=send_email)` 传 `changes.replyMailId`、`changes.text`，将本次所选 `archivedPdfs` 的 `application_id`、`item_id`、`candidate_id`、`sha256` 原样逐件放入 `changes.gsPdfs`。主题和获准学校收件地址沿原信。普通附件用 `fileRefs`，两类合计最多 10 件、10 MiB。缺少指定正式件时先说明，禁止以草稿、待归档件或私密补件代替，也不得把正式件发到普通评论获取引用。
+3. 按实际预览展示原信、发件人、完整收件范围、主题、正文及逐件名称、大小和正式件登录核对链接，并告知发送会留下评论和附件。保留专员选中的全部附件，选件或版本变化时重新核对并预览。邮件和附件内容、保存、签署及归档确认均不授权外发。
+4. 停在预览，等专员本人明确确认该次有效回信预览。确认后用同一 `companyId` 和 `previewId` 调用 `action_execute`。投递结果不明时，只用 `case_read(section=sent)` 和回执中已有的原 `mailId` 核对，不重发。
