@@ -6,7 +6,7 @@
 
 用 `case_find` 定位。`case_source=channel` 用渠道提交 ID，`agent` 用代理原案 ID。GS 读写按需传 `case_id`、来源、原样字符串 `application_id` 和数字 `item_id`。已建表的首稿交付和续填直接从第 3 节的 `view=gaps` 开始。
 
-- 建表、查要求或恢复时按需 `view=overview`，签署交付与归档记录用 `view=delivery`。按 `next_cursor` 翻列表。
+- 建表、恢复或核对材料排除原因时按需用 `view=overview`，签署交付与归档记录用 `view=delivery`。按 `next_cursor` 翻列表。
 - `view=materials` 查同案材料和往来。材料用 `material_ref`、`page`，`next_offset` 续传 `offset`。往来用 `evidence_ref`，正文续传 `text_cursor`，省略 `item_id`。列表用 `next_evidence_cursor` 续传 `evidence_cursor`。
 - 按申请和办理项用 `selected_content_ids` 选 `supplements` 中 `ready` 的 `session_content_id`，另用 `material_lookup` 的 `operation=read`、`content_id` 顺读，续页传 `material_lookup.cursor`。搜索可用 `operation=search`、`query`，无命中不能当作没有。`duration` 为周。
 - 仍需原申请且渠道支持时，按申请 ID 从 `section=forms` 找 `school_application`。省略 GS 专用参数，用工具接受的原样 `form_ref` 作 `item_id`，按返回游标续页。V3 读 `details.item.data.course_select`。套餐用 `package_course_list.courses`，非套餐依次用非空 `checked_course_list`、`course_list`、`confirmed_courses`，排除 `checked=false`。
@@ -39,8 +39,9 @@
 ### B. 增量定点续填
 
 1. 按委托查本申请同版 `gaps`、`field_index` 和 `verified_facts`。补录以最新成功读取的整份为准，可用于同义题。撤回不等于否，读取失败也不当作撤回。不把代拟或推断自动写回申请事实。
-2. 先看同申请 `recent_updates`。往来摘要可能截断、遗漏旧要求或更正，入库时间与发信时间有别。按需查 `view=materials` 的目录及 `requirements`，用 `evidence_ref` 读所需原信及续页。按引用选读补件，已有完整原文不重读。同版索引齐时，独立查读同轮发起，依赖材料再选题可分轮。按本次委托、变化和现稿找相关空题和旧答，含否、零、占位、列表及补充说明。按 `nodeKey` 看同组与跨表影响。只改一题就只改该题。`field_index` 以 `fieldId`、行 `path`、`draftRole` 和 `filled` 定位，实值看已读的同版详情。不足时按表合并用 `case_read(section=gs,view=form,item_id=…,field_ids=[…])`，每次最多 50 个互异根 ID，按原 `text_cursor` 续页。不拉整表。
-3. 按以下规则起草。遵守 `answerLimits`，布尔用 `true/false`，单选用原值。课程 `duration` 的单位为周。
+2. 先看同申请 `recent_updates`。往来摘要可能截断、遗漏旧要求或更正，入库时间与发信时间有别。用 `view=materials` 按 `material_ref` 读所需补件，按 `evidence_ref` 读所需原信及续页。缺引用、需查历史或补查 `requirements` 时读目录，多条相关留言优先同页读。已有完整原文不重读，要求已齐不再查 `overview`。同版索引齐时，能确定的材料和题目同轮查，依赖材料才能选题时只补查缺的内容。按本次委托、变化和现稿找相关空题和旧答，含否、零、占位、列表及补充说明。按 `nodeKey` 看同组与跨表影响。只改一题就只改该题。`field_index` 以 `fieldId`、行 `path`、`draftRole` 和 `filled` 定位，实值看已读的同版详情。不足时按表合并用 `case_read(section=gs,view=form,item_id=…,field_ids=[…])`，每次最多 50 个互异根 ID，按原 `text_cursor` 续页。不拉整表。
+   同一申请、课程和期间的本人报价可跨表使用。首年报价可以填对应年学费，不外推全程或视为实付。按委托核对受影响的关联题，保留无关答案和长文。
+3. 续填材料题先按题干判断所问时点。问是否已提供时，按实际提供情况核对题目要求的完整性和形式，包括原件、复印件或认证件。已知只提供了不符合要求的材料，按所要求的材料尚未提供作答。下方 `attachmentCheck` 的拟交规则适用于问本次计划随申请提交的题。遵守 `answerLimits`，布尔用 `true/false`，单选用原值。课程 `duration` 的单位为周。
 
 <!-- gs-draft:start -->
 **仅适用于普通学校 GS 的顾问草稿**
@@ -71,10 +72,10 @@
 <!-- gs-draft:end -->
 
 4. 同次委托带案件、来源和申请合并跨表预览 `save_gs_draft`。无实改不写。每条 `patches` 传 `item_id`、可写 `stage`（`applicant` 或 `agent`）和当前 `revision`。`changes` 只改相关根字段和子问，未提项保留，保留无关长文。清空用 `null`，不用空数组。复合题按 `field.answerKeys` 和单位填。行内按根 ID 和 `path` 定位，逐项清空，保留原序全部旧行和 `_rowId`，追加新行不带行号。
-5. 预览尚未保存。对照本次委托、拟案、已读未改题和 `changes.before/after`，核对跨表遗漏、译文、行、连带清空、激活停用、剩余缺口、告警及阻塞。新激活题用当前 `questions`，`activated` 只列根题，行内逐行判。版本变化先刷新，更正或撤回停止确认旧预览。仅缺信息才补查。发现遗漏或调整时带齐仍有效的待存父子项重预览。已落实且受托可存就确认。
+5. 预览尚未保存。对照本次委托、拟案、已读未改题和 `changes.before/after`，核对跨表遗漏、译文、行、连带清空、激活停用、剩余缺口、告警及阻塞。新激活题用当前 `questions`，`activated` 只列根题，行内逐行判。版本变化先刷新，更正或撤回停止确认旧预览。仅缺信息才补查。继续调整本次委托的有效预览时，将其最新 `preview_id` 作为 `base_preview_id`，只提交本次差异。撤销待存拟改用 `revert_fields`，清空已存原答用 `null`。漏项提醒可用本次基线修正重提。重提失败不确认旧稿。已落实且受托可存就确认。
 6. 受托且可保存时，用最新 `preview_id` 单独调用 `case_action_confirm`。逐阶段对 `saved`、`committed_revision` 与 `readback` 的版本、实值、译文、新行、停用清空、缺口及审阅入口。已核对长文和译文可仅返回题号或路径，按已见预览核对。完整不重读，`readback_error` 只补查失败范围。失权立即停。冲突、部分成功、不符或结果未知含超时，保留已知回执并停止写入，获权时只读对账，不重发、交签、外发或报整案成功。
 
-**交接** 按同版预览和回读说明实际保存范围、版本、改动、审阅入口、剩余缺口及下一步。区分拟交和已办，不把勾选当作交件。选填空白不自动列为待办。说明真实冲突、失读及必填缺项。列费用时注明分项与总额各自的期间，按实际频率折算到同一期间后核对。交接失败不重写。
+**交接** 逐表按回读说明版本和改动，按 `gaps.missingRequired`、`gaps.pendingChecks` 和 `gaps.pendingSignatures` 分别说明必填缺口、待核验项和待签位。提供对应 `draft_url` 和登录 CRM 生成审阅 PDF 的方法。组合核验答否时，只说明已有事实能确定的未完成项。原因未知就说明未全部确认，不推断材料虚假，不猜测空白原因。区分拟交和已办，不把勾选当作交件。选填空白不自动列为待办。说明真实冲突及失读。列费用时注明分项与总额各自的期间，按实际频率折算到同一期间后核对。交接失败不重写。
 
 **公开查询** 仅在有明确的公开学费、学制或课程亮点缺口且无本案个人 Offer，或专员明确要求补查时，按可用工具查一次。已知课程代码时用公开 `get_course` 的 `course` 与所需 `sections`，只传公开条件。预算可用适用课程、校区、年度、学生类别及单位的公开费用，不能当作个人报价或实付。工具不可用或查询失败时说明影响并继续独立项。
 
