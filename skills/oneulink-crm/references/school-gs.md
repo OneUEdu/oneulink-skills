@@ -82,13 +82,14 @@
 
 按 `invitationReady` 和 `can_invite_remote_sign` 判断远签就绪，只提示实际阻塞项。预勾和 `preSigningUnverifiedDefaults` 本身不阻签。
 
-委托办好或签署且 `can_sign` 时，按 `gaps.pendingSignatures` 的 `signatureSubject` 匹配 `available_signatures` 和签署人。`sign_gs` 仅处理不带 `path` 的根签位。以 `case_internal_update(action=sign_gs)` 传 `item_id`、可写 `stage`、最新 `revision`，`paths` 只传这些根签位的 `fieldId`，按人和阶段合并。带 `path` 的行内签位按实际可用的 `signing_targets` 和委托办理远签，无适用候选时说明阻塞。外发须经专员确认。
+委托办好或签署且 `can_sign` 时，用 `case_internal_update(action=sign_gs)`，传 `item_id`、可写 `stage` 和最新 `revision`。根签位按 `gaps.pendingSignatures` 的 `signatureSubject` 匹配 `available_signatures` 和签署人，用 `path` 或 `paths` 传根 `fieldId`，按人和阶段合并。
 
-1. 优先采用可用的客户或顾问档案签名，传 `source=profile` 和对应 `owner=applicant` 或 `agent`。
-2. 本案已知签名图用 `source=case_file`、`file_id`。同申请跨表复用用 `mode=reuse_item_signature` 和 `source_item_id`、`source_stage`、`source_path`，省略 `source`。
-3. 无图或专员选择远签时，核对保存稿和交件范围。预览 `invite_gs_signature`，按 `signing_targets` 传 `item_id`、`recipient_id`，有候选时加 `field_id`。渠道也可用 `publish_gs_comment`，不附稿传 `draft_item_ids: []`。专员确认后仅供案件顾问转发，已失效的邀请不能沿用。
+1. 根签位优先采用可用的客户或顾问档案签名，传 `source=profile` 和对应 `owner=applicant` 或 `agent`。根签位同申请跨表复用时，传 `mode=reuse_item_signature`、`source_item_id`、`source_stage`、`source_path`，省略 `source`。
+2. 行签位原样传 `gaps.pendingSignatures` 的 `target`，每次只办一人。UniSC 资金表用同一办理项和阶段的 `view=form` 指定 `field_ids=["sponsors"]`，对照同版 `sponsors` 答案中的 `_rowId` 核对签署人。`target` 格式为 `{"kind":"repeaterItem","repeaterFieldId":"sponsorSignatures","itemId":"00","childFieldId":"signature"}`，`itemId` 用该人的原始 `_rowId` 字符串，保留前导零。明确更换或清空已签位置时也用这套定位，已签者可从待签列表消失。待签项没有 `target` 时，先核对该人的姓名、地址与联系方式。资助人逐人用图，不共用同一张图。行签位无需登记远签人，不支持远签邀请。
+3. 本案已知且对应本人的签名图用 `source=case_file` 和 `file_id`。行签位也可用本次已提供的图片，沿用 `source=uploaded` 或 `drawn` 和 `image`。签名图只用于获权签署请求，交接仅报告签署结果。
+4. 根签位无图或专员选择远签时，核对保存稿和交件范围。预览 `invite_gs_signature`，按实际 `signing_targets` 传 `item_id`、`recipient_id`，有候选时加 `field_id`。缺少适用候选时说明哪位待签。渠道也可用 `publish_gs_comment`，不附稿传 `draft_item_ids: []`。专员确认后仅供案件顾问转发，已失效的邀请不能沿用。
 
-跳过 `profileSignatureSuppressed=true` 的签位。恢复、跨角色用同图、覆盖或清空（`clear=true`）均须专员明确指示。普通改稿保留签名。写后重读 `view=gaps`，核对必签位并给出最新 `draft_url`，登录 CRM 可生成审阅 PDF。
+跳过 `profileSignatureSuppressed=true` 的签位，专员明确要求重新采用时才恢复。根签位跨角色用同图，以及任一签位的覆盖或清空（`clear=true`）均须专员明确指示。普通改稿保留签名。每次签署写入后重读 `view=gaps`，核对对应签位及最新 `revision`，再办理下一人。交接提供最新 `draft_url`，登录 CRM 可生成审阅 PDF。
 
 明确委托归档时，用新交 `item_ids` 依次预览确认 `prepare_gs_archive`、`archive_gs`。整件在准备时以 `whole_sources` 的 `sha256` 作 `whole_source_sha256`。按需提供正式件 `changes.items[].candidates[].download_url`。可选材料和 CRM 证明按获权范围选 `approved_material_ids`、`approved_proof_file_ids`，变更后重预览。排除内部件和签名原图。
 
